@@ -1,6 +1,15 @@
 import { GameBounds, CellBoundsOverride } from '@/types/map.js';
-import { CELL_SIZE_UNITS } from '@/core/constants.js';
+import { CELL_SIZE_UNITS, COMMONWEALTH_WORLDSPACE_ID } from '@/core/constants.js';
 import { domainState } from './index.js';
+
+const NUKA_WORLD_WORLDSPACE_ID = 100673807;
+const FAR_HARBOR_WORLDSPACE_ID = 50334479;
+
+const WORLDSPACE_SORT_PRIORITY: Record<number, number> = {
+    [COMMONWEALTH_WORLDSPACE_ID]: 0,
+    [NUKA_WORLD_WORLDSPACE_ID]: 1,
+    [FAR_HARBOR_WORLDSPACE_ID]: 2
+};
 
 export interface EffectiveBounds {
     minX: number;
@@ -49,4 +58,24 @@ export function getEffectiveWorldspaceBounds(bounds: GameBounds, cellBounds?: Ce
     const minY = (seCellY !== undefined) ? seCellY * CELL_SIZE_UNITS : bounds.minY;
 
     return { minX, maxX, minY, maxY };
+}
+
+/**
+ * Returns sorted worldspace form IDs available for map cycling from the synchronized domain store.
+ */
+export function getSwitchableWorldspaceIds(): number[] {
+    if (domainState.worldspaces.size === 0) return [];
+
+    const wsIds = Array.from(domainState.worldspaces.keys());
+    wsIds.sort((a, b) => {
+        const pA = WORLDSPACE_SORT_PRIORITY[a] ?? 3;
+        const pB = WORLDSPACE_SORT_PRIORITY[b] ?? 3;
+        if (pA !== pB) return pA - pB;
+
+        const nameA = (domainState.worldspaces.get(a)?.fullName ?? '').toLowerCase();
+        const nameB = (domainState.worldspaces.get(b)?.fullName ?? '').toLowerCase();
+        return nameA.localeCompare(nameB);
+    });
+
+    return wsIds;
 }

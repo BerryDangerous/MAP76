@@ -1,5 +1,6 @@
 import { appSettings } from '@/core/settings.js';
 import { domainState } from '@/core/state/index.js';
+import { getSwitchableWorldspaceIds } from '@/core/state/worldspaces.js';
 import { FocusOwner, InputRouter, KeyAction, KeybindsSystem, type ControlActionDef } from '@/input/index.js';
 
 
@@ -46,7 +47,7 @@ export class ControlBar {
             if (mapSurface.hasSupplyLines()) {
                 actions.push('TOGGLE_SUPPLY_LINES');
             }
-            if (domainState.lastPayload && domainState.lastPayload.worldspaces && Object.keys(domainState.lastPayload.worldspaces).length > 1) {
+            if (getSwitchableWorldspaceIds().length > 1) {
                 actions.push('PREV_WORLD');
                 actions.push('NEXT_WORLD');
             }

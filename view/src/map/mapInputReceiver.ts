@@ -1,20 +1,11 @@
 import { ControlActionDef, FocusOwner, InputReceiver, InputRouter, KeyAction } from '@/input/index.js';
 import { domainState } from '@/core/state/index.js';
+import { getSwitchableWorldspaceIds } from '@/core/state/worldspaces.js';
 import { getCornerConfig } from '@/overlays/positioning.js';
 import { SoundService } from '@/services/soundService.js';
 import { QuestList, LocationsList, SearchPanel } from '@/overlays/index.js';
 import { SettingsMenu } from '@/components/SettingsMenu.js';
 import { mapSurface } from './mapSurface.js';
-
-const COMMONWEALTH_FORM_ID = 60;
-const NUKA_WORLD_FORM_ID = 100673807;
-const FAR_HARBOR_FORM_ID = 50334479;
-
-const WORLDSPACE_SORT_PRIORITY: Record<number, number> = {
-    [COMMONWEALTH_FORM_ID]: 0,
-    [NUKA_WORLD_FORM_ID]: 1,
-    [FAR_HARBOR_FORM_ID]: 2
-};
 
 export class MapInputReceiver implements InputReceiver {
     public readonly id = FocusOwner.MAP;
@@ -115,7 +106,7 @@ export class MapInputReceiver implements InputReceiver {
             actions.push(KeyAction.TOGGLE_SUPPLY_LINES);
         }
 
-        if (domainState.lastPayload?.worldspaces && Object.keys(domainState.lastPayload.worldspaces).length > 1) {
+        if (getSwitchableWorldspaceIds().length > 1) {
             actions.push(KeyAction.PREV_WORLD);
             actions.push(KeyAction.NEXT_WORLD);
         }
@@ -125,20 +116,8 @@ export class MapInputReceiver implements InputReceiver {
     }
 
     private cycleWorldspace(isPrev: boolean): boolean {
-        if (!domainState.lastPayload || !domainState.lastPayload.worldspaces) return false;
-
-        const wsKeys = Object.keys(domainState.lastPayload.worldspaces).map(k => parseInt(k, 10));
+        const wsKeys = getSwitchableWorldspaceIds();
         if (wsKeys.length <= 1) return false;
-
-        wsKeys.sort((a, b) => {
-            const pA = WORLDSPACE_SORT_PRIORITY[a] ?? 3;
-            const pB = WORLDSPACE_SORT_PRIORITY[b] ?? 3;
-            if (pA !== pB) return pA - pB;
-
-            const nameA = domainState.lastPayload!.worldspaces![a].fullName.toLowerCase();
-            const nameB = domainState.lastPayload!.worldspaces![b].fullName.toLowerCase();
-            return nameA.localeCompare(nameB);
-        });
 
         const currentIdx = wsKeys.indexOf(domainState.getActiveWorldspaceID());
         let nextIdx = 0;
