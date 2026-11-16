@@ -48,8 +48,12 @@ namespace
         return nullptr;
     }
 
-    RE::TESWorldSpace* ResolveInteriorWorldspace(RE::TESObjectREFR* a_refr, RE::NiPoint3* a_position, bool* a_isDoor = nullptr)
+    RE::TESWorldSpace* ResolveInteriorWorldspace(RE::TESObjectREFR* a_refr, RE::NiPoint3* a_position, bool* a_isDoor = nullptr, bool* a_usedFallback = nullptr)
     {
+        if (a_usedFallback)
+        {
+            *a_usedFallback = false;
+        }
         auto* pipboyManager = RE::PipboyDataManager::GetSingleton();
 
         if (a_refr->formID == MAP76::Constants::FormID::PLAYER)
@@ -181,9 +185,17 @@ namespace
         auto* tes = RE::TES::GetSingleton();
         if (tes && tes->worldSpace)
         {
+            if (a_usedFallback)
+            {
+                *a_usedFallback = true;
+            }
             return tes->worldSpace;
         }
 
+        if (a_usedFallback)
+        {
+            *a_usedFallback = true;
+        }
         auto* form = RE::TESForm::GetFormByID(MAP76::Constants::FormID::COMMONWEALTH);
         return form ? reinterpret_cast<RE::TESWorldSpace*>(form) : nullptr;
     }
@@ -266,8 +278,13 @@ namespace MAP76::Engine
         return GetWorldspaceBounds(currentWorld);
     }
 
-    RE::TESWorldSpace *GetReferenceWorldspace(RE::TESObjectREFR *a_refr, RE::NiPoint3* a_position, bool* a_isDoor)
+    RE::TESWorldSpace *GetReferenceWorldspace(RE::TESObjectREFR *a_refr, RE::NiPoint3* a_position, bool* a_isDoor, bool* a_usedFallback)
     {
+        if (a_usedFallback)
+        {
+            *a_usedFallback = false;
+        }
+
         if (!a_refr)
         {
             return nullptr;
@@ -276,7 +293,7 @@ namespace MAP76::Engine
         auto* world = GetDirectWorldspace(a_refr);
         if (!world)
         {
-            world = ResolveInteriorWorldspace(a_refr, a_position, a_isDoor);
+            world = ResolveInteriorWorldspace(a_refr, a_position, a_isDoor, a_usedFallback);
         }
 
         if (world)

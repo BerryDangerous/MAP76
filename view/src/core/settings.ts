@@ -1,3 +1,5 @@
+export type HideUnvisitedWorldsMode = 'auto' | 'always' | 'never';
+
 export interface AppSettings {
     uiScale: number;
     markerSize: number;
@@ -13,6 +15,7 @@ export interface AppSettings {
     centerOnPlayerWhenOpened: boolean;
     requirePipboyToOpenMap: boolean;
     allowGpuRendering: boolean;
+    hideUnvisitedWorlds: HideUnvisitedWorldsMode;
     writePayloadToFile: boolean;
     showWorkshopInfoLog: boolean;
     gamepadPanSensitivity: number;
@@ -37,6 +40,7 @@ export const defaultSettings: AppSettings = {
     centerOnPlayerWhenOpened: true,
     requirePipboyToOpenMap: true,
     allowGpuRendering: false,
+    hideUnvisitedWorlds: 'auto',
     writePayloadToFile: false,
     showWorkshopInfoLog: false,
     gamepadPanSensitivity: 0.5,

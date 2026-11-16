@@ -5,6 +5,7 @@ import { MarkerKind } from '@/types/seams.js';
 import { initializeF4SEBindings, EngineBridge } from '@/core/bridge.js';
 import { appSettings, requestSettings } from '@/core/settings.js';
 import { domainState } from '@/core/state/index.js';
+import { getSwitchableWorldspaceIds } from '@/core/state/worldspaces.js';
 
 import { InputRouter, cursorManager } from '@/input/index.js';
 import { ModalManager } from '@/systems/modalManager.js';
@@ -165,9 +166,17 @@ export function resetUIState(): void {
 
 (window as any).resetUIState = resetUIState;
 
+function snapSelectedWorldspaceIfHidden(): void {
+    if (!domainState.lastPayload || domainState.selectedWorldspaceID === null) return;
+    if (!getSwitchableWorldspaceIds().includes(domainState.selectedWorldspaceID)) {
+        domainState.setSelectedWorldspace(null);
+    }
+}
+
 initializeF4SEBindings(async (payload: F4SEMapPayload) => {
     requestSettings();
     domainState.setPayload(payload);
+    snapSelectedWorldspaceIfHidden();
     mapSurface.render();
     InfoCard.init(payload.player);
     QuestList.init();
@@ -212,6 +221,7 @@ window.addEventListener('FrameTick', (e: Event) => {
 
 window.addEventListener('settingsUpdated', () => {
     mapSurface.invalidateConfig();
+    snapSelectedWorldspaceIfHidden();
     if (domainState.lastPayload) {
         mapSurface.render();
     }

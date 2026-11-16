@@ -178,8 +178,9 @@ namespace MAP76::UI::DTO
         std::string editorID;
         std::string fullName;
         GameBounds bounds;
+        bool visited{ false };
     };
-    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(WorldspaceDTO, editorID, fullName, bounds)
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(WorldspaceDTO, editorID, fullName, bounds, visited)
 
     struct GatewayMarker
     {
@@ -200,12 +201,14 @@ namespace MAP76::UI::DTO
         std::optional<PlayerDTO> player;
         std::optional<float> dlc04VassalDistance;
         std::vector<uint32_t> favoriteLocations;
+        bool isLegacySave{ false };
     };
 
     inline void to_json(nlohmann::json &j, const MapPayload &p)
     {
         j = nlohmann::json{
             {"favoriteLocations", p.favoriteLocations},
+            {"isLegacySave", p.isLegacySave},
             {"markers", p.markers},
             {"quests", p.quests},
             {"settlements", p.settlements}};

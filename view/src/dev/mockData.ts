@@ -8,6 +8,7 @@ export const mockAssetPayload: AssetPayload = {
 
 export const mockPayload: F4SEMapPayload = {
     dlc04VassalDistance: 70000,
+    isLegacySave: false,
     custom_marker: {
         worldspace: 60,
         x: 10000,
@@ -32,7 +33,8 @@ export const mockPayload: F4SEMapPayload = {
                 usableWidth: 0
             },
             editorID: "Commonwealth",
-            fullName: "Commonwealth"
+            fullName: "Commonwealth",
+            visited: true
         },
         50334479: {
             bounds: {
@@ -52,7 +54,8 @@ export const mockPayload: F4SEMapPayload = {
                 usableWidth: 0
             },
             editorID: "DLC03FarHarbor",
-            fullName: "The Island"
+            fullName: "The Island",
+            visited: true
         },
         100673807: {
             bounds: {

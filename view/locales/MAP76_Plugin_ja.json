@@ -27,7 +27,8 @@
       "gamepadPanSensitivity": "ゲームパッドのマップスクロール感度",
       "compactPanels": "コンパクトパネル",
       "centerOnPlayerWhenOpened": "開いたときにプレイヤーを中心に",
-      "gamepadMapHoldSeconds": "メニューボタン長押しでマップを開く"
+      "gamepadMapHoldSeconds": "メニューボタン長押しでマップを開く",
+      "hideUnvisitedWorlds": "未訪問のワールドを非表示"
     },
     "options": {
       "none": "なし",
@@ -35,7 +36,10 @@
       "playstation": "PlayStation",
       "hold250ms": "250ms",
       "hold500ms": "500ms",
-      "hold1s": "1秒"
+      "hold1s": "1秒",
+      "auto": "自動",
+      "always": "常に",
+      "off": "オフ"
     },
     "languageName": "日本語"
   },

@@ -3,6 +3,7 @@
 #include "UI/PayloadDTO.h"
 #include "UI/IconOverrides.h"
 #include "Engine/FavoritesManager.h"
+#include "Engine/VisitedWorldsManager.h"
 #include "Engine/MapData.h"
 #include "Engine/MapMarkers.h"
 #include "Engine/QuestManager.h"
@@ -22,6 +23,7 @@ namespace MAP76::UI::Payload
         try
         {
             DTO::MapPayload payload{};
+            payload.isLegacySave = Engine::VisitedWorldsManager::IsLegacySave();
 
             Engine::Player::State enginePlayer = Engine::Player::GetCurrentState();
             payload.player = DTO::PlayerDTO{
@@ -42,6 +44,7 @@ namespace MAP76::UI::Payload
                     DTO::WorldspaceDTO wsDto{};
                     wsDto.editorID = wspace->GetFormEditorID() ? wspace->GetFormEditorID() : "";
                     wsDto.fullName = wspace->GetFullName() ? wspace->GetFullName() : "";
+                    wsDto.visited = Engine::VisitedWorldsManager::IsVisited(wsId);
 
                     Engine::MapBoundsData wsBounds = Engine::GetWorldspaceBounds(wspace);
                     wsDto.bounds = DTO::GameBounds{

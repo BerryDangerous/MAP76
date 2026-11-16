@@ -56,9 +56,11 @@ namespace MAP76::Engine
      *
      * @param a_refr Target reference object.
      * @param a_position Optional pointer to position vector; modified in-place if parent world offsets exist.
+     * @param a_isDoor Optional pointer set to true if resolved via an exterior teleport door.
+     * @param a_usedFallback Optional pointer set to true only when resolution falls back to TES::worldSpace or Commonwealth.
      * @return Resolved parent TESWorldSpace pointer, or nullptr if resolution failed.
      */
-    RE::TESWorldSpace *GetReferenceWorldspace(RE::TESObjectREFR *a_refr, RE::NiPoint3* a_position = nullptr, bool* a_isDoor = nullptr);
+    RE::TESWorldSpace *GetReferenceWorldspace(RE::TESObjectREFR *a_refr, RE::NiPoint3* a_position = nullptr, bool* a_isDoor = nullptr, bool* a_usedFallback = nullptr);
 
     /**
      * @brief Resolves the exterior location map marker reference associated with a reference's BGSLocation chain.

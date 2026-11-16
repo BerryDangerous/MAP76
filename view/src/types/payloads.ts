@@ -28,6 +28,7 @@ export interface WorldspaceDTO {
     editorID: string;
     fullName: string;
     bounds: GameBounds;
+    visited?: boolean;
 }
 
 export interface GatewayMarker {
@@ -46,6 +47,7 @@ export interface F4SEMapPayload {
     player?: PlayerData;
     dlc04VassalDistance?: number;
     favoriteLocations?: number[];
+    isLegacySave?: boolean;
 }
 
 export interface FastTravelFailPayload {

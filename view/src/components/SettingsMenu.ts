@@ -1,6 +1,6 @@
 import { MapConfig } from '@/types/map.js';
 
-import { appSettings, updateSettings, getDefaultSettings, AppSettings } from '@/core/settings.js';
+import { appSettings, updateSettings, getDefaultSettings, AppSettings, HideUnvisitedWorldsMode } from '@/core/settings.js';
 import { domainState } from '@/core/state/index.js';
 
 import { AssetManager, getMapConfigName, isDefaultMapConfig } from '@/systems/assetManager.js';
@@ -142,6 +142,17 @@ export const SettingsMenu = {
             window.dispatchEvent(new Event('controlsUpdated'));
         });
         registerControl('controllerStyle', t('settings.labels.controllerStyle', { defaultValue: 'Controller Icons' }), 'DISPLAY', controllerStyleMulti);
+
+        const hideUnvisitedOptions: { label: string; value: HideUnvisitedWorldsMode }[] = [
+            { label: t('settings.options.auto', { defaultValue: 'Auto' }), value: 'auto' },
+            { label: t('settings.options.always', { defaultValue: 'Always' }), value: 'always' },
+            { label: t('settings.options.off', { defaultValue: 'Off' }), value: 'never' }
+        ];
+        const hideUnvisitedMulti = new MultiChoice(hideUnvisitedOptions, appSettings.hideUnvisitedWorlds, (val) => {
+            updateSettings({ hideUnvisitedWorlds: val });
+            window.dispatchEvent(new Event('controlsUpdated'));
+        });
+        registerControl('hideUnvisitedWorlds', t('settings.labels.hideUnvisitedWorlds', { defaultValue: 'Hide Unvisited Worlds' }), 'DISPLAY', hideUnvisitedMulti);
 
         const writePayloadToggle = new Toggle(appSettings.writePayloadToFile, (val) => { updateSettings({ writePayloadToFile: val }); });
         registerControl('writePayloadToFile', t('settings.labels.writePayloadToFile'), 'DEBUG', writePayloadToggle);

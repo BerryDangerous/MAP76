@@ -27,7 +27,8 @@
       "gamepadPanSensitivity": "Чувствительность панорамирования карты",
       "compactPanels": "Компактные панели",
       "centerOnPlayerWhenOpened": "Центрировать на игроке при открытии",
-      "gamepadMapHoldSeconds": "Удерживать кнопку меню для открытия карты"
+      "gamepadMapHoldSeconds": "Удерживать кнопку меню для открытия карты",
+      "hideUnvisitedWorlds": "Скрывать непосещённые миры"
     },
     "options": {
       "none": "НЕТ",
@@ -35,7 +36,10 @@
       "playstation": "PlayStation",
       "hold250ms": "250 мс",
       "hold500ms": "500 мс",
-      "hold1s": "1 с"
+      "hold1s": "1 с",
+      "auto": "Авто",
+      "always": "Всегда",
+      "off": "Выкл."
     },
     "languageName": "Русский"
   },

@@ -1,5 +1,6 @@
 import { GameBounds, CellBoundsOverride } from '@/types/map.js';
 import { CELL_SIZE_UNITS, COMMONWEALTH_WORLDSPACE_ID } from '@/core/constants.js';
+import { appSettings } from '@/core/settings.js';
 import { domainState } from './index.js';
 
 const NUKA_WORLD_WORLDSPACE_ID = 100673807;
@@ -61,12 +62,31 @@ export function getEffectiveWorldspaceBounds(bounds: GameBounds, cellBounds?: Ce
 }
 
 /**
+ * Returns whether unvisited worldspace filtering is currently active based on user settings and save origin.
+ */
+export function isUnvisitedWorldFilteringActive(): boolean {
+    const mode = appSettings.hideUnvisitedWorlds;
+    if (mode === 'never') return false;
+    if (mode === 'always') return true;
+    return domainState.lastPayload?.isLegacySave !== true;
+}
+
+/**
  * Returns sorted worldspace form IDs available for map cycling from the synchronized domain store.
  */
 export function getSwitchableWorldspaceIds(): number[] {
     if (domainState.worldspaces.size === 0) return [];
 
-    const wsIds = Array.from(domainState.worldspaces.keys());
+    const filterUnvisited = isUnvisitedWorldFilteringActive();
+    const playerWorldspace = domainState.player.worldspace;
+
+    const wsIds = Array.from(domainState.worldspaces.keys()).filter((wsId) => {
+        if (!filterUnvisited) return true;
+        if (playerWorldspace !== undefined && wsId === playerWorldspace) return true;
+        const ws = domainState.worldspaces.get(wsId);
+        return ws?.visited !== false;
+    });
+
     wsIds.sort((a, b) => {
         const pA = WORLDSPACE_SORT_PRIORITY[a] ?? 3;
         const pB = WORLDSPACE_SORT_PRIORITY[b] ?? 3;

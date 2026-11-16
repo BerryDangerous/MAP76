@@ -12,6 +12,7 @@
 #include "Hooks/WindowProc.h"
 #include "Hooks/MainUpdate.h"
 #include "Engine/FavoritesManager.h"
+#include "Engine/VisitedWorldsManager.h"
 #include "Engine/QuestManager.h"
 #include "Engine/VaultBoy.h"
 
@@ -202,6 +203,12 @@ void OnF4SEMessage(F4SE::MessagingInterface::Message *a_msg)
         {
             MAP76::UI::Initialize();
         }
+        if (a_msg->type == F4SE::MessagingInterface::kNewGame)
+        {
+            MAP76::Engine::VisitedWorldsManager::SetLegacySave(false);
+        }
+        MAP76::Engine::VisitedWorldsManager::Initialize();
+        MAP76::Engine::VisitedWorldsManager::RecordCurrentPlayerWorldspace();
         break;
     }
 }
@@ -219,6 +226,52 @@ extern "C" __declspec(dllexport) bool F4SEAPI F4SEPlugin_Query(const F4SE::Query
     return true;
 }
 
+namespace
+{
+    void OnSerializationRevert(const F4SE::SerializationInterface* a_intfc)
+    {
+        MAP76::Engine::FavoritesManager::RevertCallback(a_intfc);
+        MAP76::Engine::VisitedWorldsManager::RevertCallback(a_intfc);
+    }
+
+    void OnSerializationSave(const F4SE::SerializationInterface* a_intfc)
+    {
+        MAP76::Engine::FavoritesManager::SaveCallback(a_intfc);
+        MAP76::Engine::VisitedWorldsManager::SaveCallback(a_intfc);
+    }
+
+    void OnSerializationLoad(const F4SE::SerializationInterface* a_intfc)
+    {
+        uint32_t type = 0;
+        uint32_t version = 0;
+        uint32_t length = 0;
+        bool foundVisitedWorlds = false;
+
+        while (a_intfc->GetNextRecordInfo(type, version, length))
+        {
+            switch (type)
+            {
+            case MAP76::Engine::FavoritesManager::RECORD_TYPE:
+                MAP76::Engine::FavoritesManager::LoadRecord(a_intfc, version, length);
+                break;
+            case MAP76::Engine::VisitedWorldsManager::RECORD_TYPE:
+                MAP76::Engine::VisitedWorldsManager::LoadRecord(a_intfc, version, length);
+                foundVisitedWorlds = true;
+                break;
+            default:
+                REX::WARN("MAP76: Skipping unknown co-save record type {:08X}.", type);
+                break;
+            }
+        }
+
+        if (!foundVisitedWorlds)
+        {
+            MAP76::Engine::VisitedWorldsManager::SetLegacySave(true);
+            REX::INFO("MAP76: No 'VWLD' co-save record found; marking session as legacy save.");
+        }
+    }
+}
+
 extern "C" __declspec(dllexport) bool F4SEAPI F4SEPlugin_Load(const F4SE::LoadInterface *a_f4se)
 {
     F4SE::InitInfo info;
@@ -229,9 +282,9 @@ extern "C" __declspec(dllexport) bool F4SEAPI F4SEPlugin_Load(const F4SE::LoadIn
 
     const auto serialization = F4SE::GetSerializationInterface();
     serialization->SetUniqueID('MP76');
-    serialization->SetRevertCallback(MAP76::Engine::FavoritesManager::RevertCallback);
-    serialization->SetSaveCallback(MAP76::Engine::FavoritesManager::SaveCallback);
-    serialization->SetLoadCallback(MAP76::Engine::FavoritesManager::LoadCallback);
+    serialization->SetRevertCallback(OnSerializationRevert);
+    serialization->SetSaveCallback(OnSerializationSave);
+    serialization->SetLoadCallback(OnSerializationLoad);
 
     F4SE::GetMessagingInterface()->RegisterListener(OnF4SEMessage);
     return true;

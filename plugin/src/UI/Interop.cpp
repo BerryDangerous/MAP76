@@ -10,6 +10,7 @@
 #include "UI/Payload.h"
 #include "UI/Settings.h"
 #include "Engine/FavoritesManager.h"
+#include "Engine/VisitedWorldsManager.h"
 #include "Engine/Player.h"
 #include <array>
 #include <thread>
@@ -767,6 +768,7 @@ namespace MAP76::UI
             {
                 return;
             }
+            MAP76::Engine::VisitedWorldsManager::RecordCurrentPlayerWorldspace();
             if (State::g_coreApi)
             {
                 using VH = PRISMA_UI_FLAT_API::ViewHealth;
