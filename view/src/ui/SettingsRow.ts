@@ -1,5 +1,5 @@
 import { KeyAction } from '@/types/seams.js';
-import { SoundService } from '@/services/soundService.js';
+import { SoundService } from '@/core/sound.js';
 
 export interface SettingsControl {
     getElement(): HTMLElement;

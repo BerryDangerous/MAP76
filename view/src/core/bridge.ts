@@ -1,7 +1,7 @@
 import { F4SEMapPayload, FastTravelCheckPayload, FastTravelFailPayload } from '@/types/payloads.js';
 
 import { initI18n } from '@/core/i18n.js';
-import { AssetManager } from '@/systems/assetManager.js';
+import { AssetManager } from '@/core/assets.js';
 import { preloadVaultBoyAnimation, registerVaultBoyAnimation } from '@/core/vaultBoy.js';
 
 export const EngineBridge = {

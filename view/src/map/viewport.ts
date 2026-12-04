@@ -3,7 +3,7 @@ import { appSettings } from '@/core/settings.js';
 import { domainState } from '@/core/state/index.js';
 import { FocusOwner, InputRouter } from '@/input/index.js';
 
-import { SoundService } from '@/services/soundService.js';
+import { SoundService } from '@/core/sound.js';
 
 import { viewportState } from '@/map/viewportState.js';
 import { activeHoveredMarker } from '@/map/interactions.js';

@@ -1,5 +1,5 @@
 import { KeybindsSystem } from '@/input/index.js';
-import { SoundService } from '@/services/soundService.js';
+import { SoundService } from '@/core/sound.js';
 
 export interface TabItem<T = string> {
     id: T;

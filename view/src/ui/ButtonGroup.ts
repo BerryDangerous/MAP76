@@ -1,4 +1,4 @@
-import { SoundService } from '@/services/soundService.js';
+import { SoundService } from '@/core/sound.js';
 
 import { Button, ButtonConfig } from '@/ui/Button.js';
 

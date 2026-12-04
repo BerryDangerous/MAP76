@@ -7,7 +7,7 @@ import { Corner, anchorCardToScreen, anchorCardToCoordinates, anchorCardToPanel 
 import { domainState } from '@/core/state/index.js';
 import { FocusOwner, InputRouter } from '@/input/index.js';
 
-import { SoundService } from '@/services/soundService.js';
+import { SoundService } from '@/core/sound.js';
 
 import { CustomMarkerCard } from '../cards/CustomMarkerCard.js';
 import { LocationCard } from '../cards/LocationCard.js';

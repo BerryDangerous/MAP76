@@ -3,10 +3,9 @@ import { appSettings } from '@/core/settings.js';
 import { domainState } from '@/core/state/index.js';
 import { getWorldspaceName } from '@/core/state/worldspaces.js';
 
-import { AssetManager } from '@/systems/assetManager.js';
+import { AssetManager } from '@/core/assets.js';
 import { anchorToCorner, getCornerConfig, Corner } from '@/overlays/positioning.js';
-import { SelectableListController } from '@/systems/listController.js';
-import { SoundService } from '@/services/soundService.js';
+import { SoundService } from '@/core/sound.js';
 
 import { mapSurface } from '@/map/index.js';
 
@@ -15,7 +14,7 @@ import { StringUtils } from '@/utils/stringUtils.js';
 import { POIMarker } from '@/types/markers.js';
 import { FocusOwner, InputReceiver, InputRouter, KeyAction, KeybindsSystem, type ControlActionHint } from '@/input/index.js';
 
-import { CollapsiblePanel, CustomScrollbar, TabBar } from '@/ui/index.js';
+import { CollapsiblePanel, CustomScrollbar, SelectableListController, TabBar } from '@/ui/index.js';
 
 export type LocationSortMode = 'ATTENTION' | 'ALPHABETICAL' | 'HAPPINESS' | 'POPULATION';
 export type LocationFilterTab = 'ALL' | 'FAVORITES' | 'WORKSHOPS';

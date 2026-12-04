@@ -1,7 +1,7 @@
 import { KeyAction } from '@/types/seams.js';
 import { t } from '@/core/i18n.js';
 import { SettingsControl } from '@/ui/SettingsRow.js';
-import { SoundService } from '@/services/soundService.js';
+import { SoundService } from '@/core/sound.js';
 
 export class Toggle implements SettingsControl {
     private container: HTMLElement;

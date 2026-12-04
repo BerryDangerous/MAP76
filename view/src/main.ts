@@ -9,7 +9,7 @@ import { getSwitchableWorldspaceIds } from '@/core/state/worldspaces.js';
 
 import { InputRouter, cursorManager } from '@/input/index.js';
 import { ModalManager } from '@/systems/modalManager.js';
-import { SoundService } from '@/services/soundService.js';
+import { SoundService } from '@/core/sound.js';
 import { mapSurface, MapSurface, mapInputReceiver } from '@/map/index.js';
 import { overlayCoordinator } from '@/overlays/index.js';
 

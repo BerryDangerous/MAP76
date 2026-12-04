@@ -1,5 +1,5 @@
 import { ControlActionDef, FocusOwner, InputReceiver, InputRouter, KeyAction } from '@/input/index.js';
-import { SoundService } from '@/services/soundService.js';
+import { SoundService } from '@/core/sound.js';
 import { ActionButtonGroup, type ButtonConfig } from '@/ui/index.js';
 
 export interface ModalConfig {

@@ -7,6 +7,10 @@ export {
 export { Card, type CardConfig } from './Card.js';
 export { CollapsiblePanel, type CollapsiblePanelOptions } from './CollapsiblePanel.js';
 export { CustomScrollbar, type CustomScrollbarOptions } from './Scrollbar.js';
+export {
+    SelectableListController,
+    type ListNavigationOptions
+} from './SelectableListController.js';
 export { SearchBox, type SearchBoxOptions } from './SearchBox.js';
 export {
     StatusItemList,

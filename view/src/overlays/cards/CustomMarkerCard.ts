@@ -5,7 +5,7 @@ import { domainState } from '@/core/state/index.js';
 import { setCustomMarker, removeCustomMarker } from '@/core/bridge.js';
 import { t } from '@/core/i18n.js';
 
-import { SoundService } from '@/services/soundService.js';
+import { SoundService } from '@/core/sound.js';
 import { mapSurface } from '@/map/index.js';
 
 import { Card, type ActionButtonConfig } from '@/ui/index.js';

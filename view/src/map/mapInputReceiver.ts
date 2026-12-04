@@ -2,7 +2,7 @@ import { ControlActionDef, FocusOwner, InputReceiver, InputRouter, KeyAction } f
 import { domainState } from '@/core/state/index.js';
 import { getSwitchableWorldspaceIds } from '@/core/state/worldspaces.js';
 import { getCornerConfig } from '@/overlays/positioning.js';
-import { SoundService } from '@/services/soundService.js';
+import { SoundService } from '@/core/sound.js';
 import { QuestList, LocationsList, SearchPanel } from '@/overlays/index.js';
 import { SettingsMenu } from '@/components/SettingsMenu.js';
 import { mapSurface } from './mapSurface.js';

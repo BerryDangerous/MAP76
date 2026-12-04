@@ -3,7 +3,7 @@ import { SettlementData } from '@/types/payloads.js';
 
 import { MARKER_ICON_SETTLEMENT, MARKER_ICON_RAIDER_OUTPOST, MARKER_ICON_VASSAL_SETTLEMENT } from '@/core/constants.js';
 
-import { AssetManager } from '@/systems/assetManager.js';
+import { AssetManager } from '@/core/assets.js';
 import { t } from '@/core/i18n.js';
 
 export interface SettlementDataWithRatings extends SettlementData {

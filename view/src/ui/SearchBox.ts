@@ -1,7 +1,7 @@
 import { t } from '@/core/i18n.js';
 import { KeybindsSystem } from '@/input/index.js';
 import { anchorCardToPanel } from '@/overlays/positioning.js';
-import { SoundService } from '@/services/soundService.js';
+import { SoundService } from '@/core/sound.js';
 
 export interface SearchBoxOptions {
     container: HTMLElement;

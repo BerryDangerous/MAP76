@@ -2,7 +2,7 @@ import { MarkerKind, ScreenAnchor } from '@/types/seams.js';
 
 import { domainState } from '@/core/state/index.js';
 
-import { SoundService } from '@/services/soundService.js';
+import { SoundService } from '@/core/sound.js';
 
 import { viewportState } from '@/map/viewportState.js';
 import { screenToGameCoords } from '@/map/coordinates.js';

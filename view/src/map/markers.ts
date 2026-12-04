@@ -21,7 +21,7 @@ import { appSettings } from '@/core/settings.js';
 import { domainState, PlayerState } from '@/core/state/index.js';
 import { isSameWorldspace, getEffectiveWorldspaceBounds } from '@/core/state/worldspaces.js';
 
-import { AssetManager } from '@/systems/assetManager.js';
+import { AssetManager } from '@/core/assets.js';
 
 import { viewportState } from '@/map/viewportState.js';
 import { gameToMapCoords } from '@/map/coordinates.js';

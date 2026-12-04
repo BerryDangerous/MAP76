@@ -8,8 +8,8 @@ import { getWorldspaceName } from '@/core/state/worldspaces.js';
 import { toggleFavoriteLocation, setCustomMarker } from '@/core/bridge.js';
 import { t } from '@/core/i18n.js';
 
-import { AssetManager } from '@/systems/assetManager.js';
-import { SoundService } from '@/services/soundService.js';
+import { AssetManager } from '@/core/assets.js';
+import { SoundService } from '@/core/sound.js';
 import { mapSurface } from '@/map/index.js';
 
 import { LocationsList } from '@/overlays/panels/LocationsPanel.js';

@@ -6,7 +6,7 @@ import { QuestUtils } from '@/overlays/domain/questRules.js';
 import { toggleQuestActive, makeOnlyQuestActive } from '@/core/bridge.js';
 import { t } from '@/core/i18n.js';
 
-import { SoundService } from '@/services/soundService.js';
+import { SoundService } from '@/core/sound.js';
 import { mapSurface } from '@/map/index.js';
 
 import {

@@ -7,10 +7,9 @@ import { domainState } from '@/core/state/index.js';
 import { getWorldspaceName } from '@/core/state/worldspaces.js';
 import { FocusOwner, InputReceiver, InputRouter, KeyAction, KeybindsSystem, type ControlActionHint } from '@/input/index.js';
 
-import { AssetManager } from '@/systems/assetManager.js';
+import { AssetManager } from '@/core/assets.js';
 import { anchorToCorner, getCornerConfig, Corner } from '@/overlays/positioning.js';
-import { SelectableListController } from '@/systems/listController.js';
-import { SoundService } from '@/services/soundService.js';
+import { SoundService } from '@/core/sound.js';
 
 import { mapSurface } from '@/map/index.js';
 
@@ -20,7 +19,7 @@ import { StringUtils } from '@/utils/stringUtils.js';
 import { searchEntities } from '@/overlays/domain/searchEngine.js';
 import { SearchUtils } from '@/overlays/domain/searchUtils.js';
 
-import { CollapsiblePanel, CustomScrollbar, SearchBox } from '@/ui/index.js';
+import { CollapsiblePanel, CustomScrollbar, SearchBox, SelectableListController } from '@/ui/index.js';
 
 export interface SearchPanelState {
     isCollapsed: boolean;

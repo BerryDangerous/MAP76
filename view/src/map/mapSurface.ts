@@ -8,8 +8,8 @@ import { appSettings } from '@/core/settings.js';
 import { domainState } from '@/core/state/index.js';
 import { getWorldspaceEditorID, isSameWorldspace } from '@/core/state/worldspaces.js';
 
-import { AssetManager, getMapConfigName, isDefaultMapConfig } from '@/systems/assetManager.js';
-import { SoundService } from '@/services/soundService.js';
+import { AssetManager, getMapConfigName, isDefaultMapConfig } from '@/core/assets.js';
+import { SoundService } from '@/core/sound.js';
 
 import { screenToGameCoords, gameToMapCoords } from '@/map/coordinates.js';
 import { resolveGatewayTarget } from '@/map/gateways.js';

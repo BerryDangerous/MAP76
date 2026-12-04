@@ -3,8 +3,8 @@ import { MapConfig } from '@/types/map.js';
 import { appSettings, updateSettings, getDefaultSettings, AppSettings, HideUnvisitedWorldsMode } from '@/core/settings.js';
 import { domainState } from '@/core/state/index.js';
 
-import { AssetManager, getMapConfigName, isDefaultMapConfig } from '@/systems/assetManager.js';
-import { SoundService } from '@/services/soundService.js';
+import { AssetManager, getMapConfigName, isDefaultMapConfig } from '@/core/assets.js';
+import { SoundService } from '@/core/sound.js';
 
 import { mapSurface } from '@/map/index.js';
 
