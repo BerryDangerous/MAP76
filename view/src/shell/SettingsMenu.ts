@@ -8,7 +8,7 @@ import { SoundService } from '@/core/sound.js';
 
 import { mapSurface } from '@/map/index.js';
 
-import { showConfirmationModal } from '@/components/Modals.js';
+import { showConfirmationModal } from '@/shell/Modals.js';
 
 import {
     MultiChoice,

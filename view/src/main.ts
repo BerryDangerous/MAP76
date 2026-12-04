@@ -8,14 +8,14 @@ import { domainState } from '@/core/state/index.js';
 import { getSwitchableWorldspaceIds } from '@/core/state/worldspaces.js';
 
 import { InputRouter, cursorManager } from '@/input/index.js';
-import { ModalManager } from '@/systems/modalManager.js';
+import { ModalManager } from '@/shell/modalManager.js';
 import { SoundService } from '@/core/sound.js';
 import { mapSurface, MapSurface, mapInputReceiver } from '@/map/index.js';
 import { overlayCoordinator } from '@/overlays/index.js';
 
-import { ControlBar } from '@/components/ControlsBar.js';
-import { InfoBar } from '@/components/InfoBar.js';
-import { InfoCard } from '@/components/InfoCard.js';
+import { ControlBar } from '@/shell/ButtonHintBar.js';
+import { InfoBar } from '@/shell/StatusBar.js';
+import { InfoCard } from '@/overlays/StatsGroup.js';
 import {
     CustomMarkerCard,
     LocationCard,
@@ -24,8 +24,8 @@ import {
     SearchPanel,
     LocationsList
 } from '@/overlays/index.js';
-import { SettingsMenu } from '@/components/SettingsMenu.js';
-import { showFastTravelConfirmationModal, showFastTravelErrorModal } from '@/components/Modals.js';
+import { SettingsMenu } from '@/shell/SettingsMenu.js';
+import { showFastTravelConfirmationModal, showFastTravelErrorModal } from '@/shell/Modals.js';
 
 import { injectSVGFilters } from '@/utils/svgFilters.js';
 

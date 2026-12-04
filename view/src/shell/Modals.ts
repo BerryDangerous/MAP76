@@ -4,7 +4,7 @@ import { FAST_TRAVEL_ERROR_MESSAGES } from '@/core/constants.js';
 import { appSettings } from '@/core/settings.js';
 import { t } from '@/core/i18n.js';
 
-import { ModalManager } from '@/systems/modalManager.js';
+import { ModalManager } from '@/shell/modalManager.js';
 
 export function showFastTravelConfirmationModal(locationName: string, onConfirm: () => void, onCancel?: () => void): void {
     if (!appSettings.confirmFastTravel) {

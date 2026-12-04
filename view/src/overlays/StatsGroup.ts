@@ -1,6 +1,6 @@
 import { PlayerData } from '@/types/map.js';
 import { FrameTickPayload } from '@/types/payloads.js';
-import { anchorToCorner } from '@/overlays/positioning.js';
+import { anchorToCorner } from './positioning.js';
 
 export const InfoCard = {
     init(player?: PlayerData): void {

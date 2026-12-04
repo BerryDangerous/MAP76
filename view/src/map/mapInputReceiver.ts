@@ -4,7 +4,7 @@ import { getSwitchableWorldspaceIds } from '@/core/state/worldspaces.js';
 import { getCornerConfig } from '@/overlays/positioning.js';
 import { SoundService } from '@/core/sound.js';
 import { QuestList, LocationsList, SearchPanel } from '@/overlays/index.js';
-import { SettingsMenu } from '@/components/SettingsMenu.js';
+import { SettingsMenu } from '@/shell/SettingsMenu.js';
 import { mapSurface } from './mapSurface.js';
 
 export class MapInputReceiver implements InputReceiver {
