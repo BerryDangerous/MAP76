@@ -1,11 +1,14 @@
 #include "SWF/Extractor.h"
 #include "SWF/BitReader.h"
 #include "SWF/Decompressor.h"
+#include "SWF/FontTextParser.h"
+#include "SWF/MorphParser.h"
 #include "SWF/ShapeParser.h"
 #include "SWF/TimelineParser.h"
 
 #include <algorithm>
 #include <map>
+#include <set>
 #include <unordered_set>
 
 namespace
@@ -51,11 +54,13 @@ namespace MAP76::SWF
         const float originY = frameSize.YMin();
 
         const float fps = reader.ReadFixed8();
-        (void)reader.ReadUI16(); // FrameCount (determined by ShowFrame tags)
+        (void)reader.ReadUI16(); // FrameCount
 
         std::map<std::string, ShapeDef> shapes;
-        std::map<uint16_t, std::span<const uint8_t>> spritePayloads;
+        std::map<uint16_t, ParsedMorphShape> morphs;
         std::unordered_set<uint16_t> morphIds;
+        std::map<uint16_t, ParsedFont> fonts;
+        std::map<uint16_t, std::span<const uint8_t>> spritePayloads;
         TimelineBuilder rootTimeline;
 
         while (reader.BytesRemaining() >= 2) {
@@ -76,11 +81,36 @@ namespace MAP76::SWF
             }
 
             if (IsShapeTag(tagCode)) {
-                auto shapeBytes = reader.ReadBytes(payloadEnd - payloadStart);
-                BitReader shapeReader(shapeBytes);
+                auto tagBytes = reader.ReadBytes(payloadEnd - payloadStart);
+                BitReader shapeReader(tagBytes);
                 ExtractedShape shape = ShapeParser::Parse(tagCode, shapeReader);
                 if (shape.shapeId != 0 && !shape.ops.empty()) {
                     shapes[std::to_string(shape.shapeId)] = ShapeDef{.ops = std::move(shape.ops)};
+                }
+            } else if (IsMorphTag(tagCode)) {
+                auto tagBytes = reader.ReadBytes(payloadEnd - payloadStart);
+                BitReader morphReader(tagBytes);
+                ParsedMorphShape morph = MorphParser::Parse(tagCode, morphReader);
+                if (morph.characterId != 0 && !morph.startEdges.empty()) {
+                    morphIds.insert(morph.characterId);
+                    morphs[morph.characterId] = std::move(morph);
+                }
+            } else if (tagType == TagType::DefineFont ||
+                       tagType == TagType::DefineFont2 ||
+                       tagType == TagType::DefineFont3) {
+                auto tagBytes = reader.ReadBytes(payloadEnd - payloadStart);
+                BitReader fontReader(tagBytes);
+                ParsedFont font = FontTextParser::ParseFont(tagCode, fontReader);
+                if (font.fontId != 0) {
+                    fonts[font.fontId] = std::move(font);
+                }
+            } else if (tagType == TagType::DefineText || tagType == TagType::DefineText2) {
+                auto tagBytes = reader.ReadBytes(payloadEnd - payloadStart);
+                BitReader textReader(tagBytes);
+                uint16_t textCharId = 0;
+                ShapeDef textShape = FontTextParser::ParseText(tagCode, textReader, fonts, textCharId);
+                if (textCharId != 0 && !textShape.ops.empty()) {
+                    shapes[std::to_string(textCharId)] = std::move(textShape);
                 }
             } else if (tagType == TagType::DefineSprite) {
                 auto payloadSpan = reader.ReadBytes(payloadEnd - payloadStart);
@@ -108,6 +138,30 @@ namespace MAP76::SWF
             SpriteDef sprite = TimelineParser::ParseSprite(payload, morphIds);
             if (!sprite.frames.empty()) {
                 sprites[std::to_string(sid)] = std::move(sprite);
+            }
+        }
+
+        // Collect and evaluate every (morphId, ratio) pair referenced across all timelines
+        std::set<std::pair<uint16_t, uint16_t>> usedMorphPairs;
+        for (auto& [sid, sprite] : sprites) {
+            for (auto& frame : sprite.frames) {
+                for (auto& inst : frame.instances) {
+                    if (morphIds.contains(inst.characterId)) {
+                        const uint16_t ratio = inst.ratio.value_or(0);
+                        inst.ratio = ratio;
+                        usedMorphPairs.emplace(inst.characterId, ratio);
+                    }
+                }
+            }
+        }
+
+        for (const auto& [morphId, ratio] : usedMorphPairs) {
+            if (auto it = morphs.find(morphId); it != morphs.end()) {
+                ShapeDef evaluated = MorphParser::Evaluate(it->second, ratio);
+                if (!evaluated.ops.empty()) {
+                    const std::string key = "m" + std::to_string(morphId) + "_" + std::to_string(ratio);
+                    shapes[key] = std::move(evaluated);
+                }
             }
         }
 
