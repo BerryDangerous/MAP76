@@ -25,3 +25,4 @@ export { SearchUtils } from './domain/searchUtils.js';
 export * from './domain/types.js';
 export * from './positioning.js';
 export * from './coordinator/overlayCoordinator.js';
+export { StatsGroup } from './StatsGroup.js';

@@ -2,7 +2,7 @@ import { PlayerData } from '@/types/map.js';
 import { FrameTickPayload } from '@/types/payloads.js';
 import { anchorToCorner } from './positioning.js';
 
-export const InfoCard = {
+export const StatsGroup = {
     init(player?: PlayerData): void {
         const card = document.getElementById('info-card');
         if (!card) return;

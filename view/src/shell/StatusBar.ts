@@ -1,17 +1,12 @@
-import { PlayerData } from '@/types/map.js';
 import { FrameTickPayload } from '@/types/payloads.js';
-import { t } from '@/core/i18n.js';
 
+import { t } from '@/core/i18n.js';
 import { domainState } from '@/core/state/index.js';
 import { getWorldspaceName } from '@/core/state/worldspaces.js';
-import { FocusOwner, InputRouter, KeybindsSystem } from '@/input/index.js';
 
-
-
-export class InfoBar {
+export class StatusBar {
     private static infoContainer: HTMLElement | null = null;
-    private static settingsContainer: HTMLElement | null = null;
-    
+
     private static worldspace: string = '';
     private static dateStr: string = '';
     private static timeStr: string = '';
@@ -19,42 +14,16 @@ export class InfoBar {
     private static bracketTick: number = 0;
     private static bracketInterval: number | null = null;
 
-    public static init() {
+    public static init(): void {
         this.infoContainer = document.getElementById('info-bar');
-        this.settingsContainer = document.getElementById('settings-bar');
-
-        if (this.settingsContainer) {
-            this.settingsContainer.innerHTML = `<span style="display: flex; align-items: center; gap: 4px;">${KeybindsSystem.getControlHtml('OPEN_MENU')}</span>`;
-            InputRouter.subscribe((newFocus) => {
-                if (this.settingsContainer) {
-                    this.settingsContainer.style.display = newFocus === FocusOwner.MAP ? '' : 'none';
-                }
-            });
-        }
-
-        window.addEventListener('languageChanged', () => {
-            this.reloadLocales();
-        });
-
-        window.addEventListener('controlsUpdated', () => {
-            if (this.settingsContainer) {
-                this.settingsContainer.innerHTML = KeybindsSystem.getControlHtml('OPEN_MENU');
-            }
-        });
     }
 
-    public static reloadLocales(): void {
-        if (this.settingsContainer) {
-            this.settingsContainer.innerHTML = `<span style="display: flex; align-items: center; gap: 4px;">${KeybindsSystem.getControlHtml('OPEN_MENU')}</span>`;
-        }
-    }
-
-    public static updateWorldspace(wsId: number) {
+    public static updateWorldspace(wsId: number): void {
         this.worldspace = getWorldspaceName(wsId) || t('info.unknownWorldspace');
         this.renderInfo();
     }
 
-    public static updateTime(tick: FrameTickPayload) {
+    public static updateTime(tick: FrameTickPayload): void {
         const rawHour = tick.hour ?? 0;
         const hours = Math.floor(rawHour);
         const minutes = Math.floor((rawHour % 1) * 60);
@@ -71,23 +40,23 @@ export class InfoBar {
         const yearStr = String(Math.floor(tick.year));
 
         this.dateStr = `${monthStr}.${dayStr}.${yearStr}`;
-        
+
         this.renderInfo();
     }
 
-    private static renderInfo() {
+    private static renderInfo(): void {
         if (!this.infoContainer) return;
-        
+
         const parts = [];
         if (this.timeStr) parts.push(this.timeStr);
         if (this.dateStr) parts.push(this.dateStr);
 
         let wsText = this.worldspace ? this.worldspace.toUpperCase() : '';
-        
+
         const currentWsId = domainState.getActiveWorldspaceID();
         const playerWsId = domainState.lastPayload?.player?.worldspace;
-        const isRemote = playerWsId !== undefined && 
-                         currentWsId !== undefined && 
+        const isRemote = playerWsId !== undefined &&
+                         currentWsId !== undefined &&
                          playerWsId !== currentWsId;
 
         if (isRemote && wsText) {

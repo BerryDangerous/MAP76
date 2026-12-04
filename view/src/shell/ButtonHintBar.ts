@@ -1,27 +1,22 @@
 import { appSettings } from '@/core/settings.js';
-import { domainState } from '@/core/state/index.js';
-import { getSwitchableWorldspaceIds } from '@/core/state/worldspaces.js';
 import { FocusOwner, InputRouter, KeyAction, KeybindsSystem, type ControlActionDef } from '@/input/index.js';
-
 
 import { mapSurface } from '@/map/index.js';
 
-import { QuestList, SearchPanel } from '@/overlays/index.js';
-
-export class ControlBar {
+export class ButtonHintBar {
     private static container: HTMLElement | null = null;
 
-    public static init() {
+    public static init(): void {
         this.container = document.getElementById('control-bar');
         if (!this.container) {
-            console.error('[ControlBar] Container not found (#control-bar)');
+            console.error('[ButtonHintBar] Container not found (#control-bar)');
             return;
         }
 
         InputRouter.subscribe((newFocus) => {
             this.render(newFocus);
         });
-        
+
         window.addEventListener('settingsUpdated', () => {
             this.render(InputRouter.getFocus());
         });
@@ -33,26 +28,14 @@ export class ControlBar {
         this.render(InputRouter.getFocus());
     }
 
-    public static render(focus: FocusOwner) {
+    public static render(focus: FocusOwner): void {
         if (!this.container) return;
-        
+
         const activeReceiver = InputRouter.getActiveReceiver();
         let actions: ControlActionDef[];
-        
+
         if (activeReceiver && activeReceiver.getAvailableControls) {
             actions = activeReceiver.getAvailableControls();
-        } else if (focus === 'MAP') {
-            actions = ['OPEN_SETTINGS', 'NAV_BACK', 'PLACE_MARKER', 'ZOOM_IN', 'ZOOM_OUT', 'PAN_MOUSE'];
-            
-            if (mapSurface.hasSupplyLines()) {
-                actions.push('TOGGLE_SUPPLY_LINES');
-            }
-            if (getSwitchableWorldspaceIds().length > 1) {
-                actions.push('PREV_WORLD');
-                actions.push('NEXT_WORLD');
-            }
-
-            actions.push('CENTER_CAMERA');
         } else {
             actions = ['NAV_BACK'];
         }
@@ -64,14 +47,6 @@ export class ControlBar {
             }
             if (actionId === 'CENTER_ITEM' && appSettings.focusMarkerOnSelection) {
                 return false;
-            }
-            if (actionId === 'TOGGLE_ACTIVE') {
-                if (focus === 'QUEST_LIST') {
-                    return !QuestList.isSelectedQuestCompleted();
-                }
-                if (focus === 'SEARCH_PANEL') {
-                    return SearchPanel.isQuestSelected() && !SearchPanel.isSelectedQuestCompleted();
-                }
             }
             return true;
         });
@@ -86,9 +61,9 @@ export class ControlBar {
                 label = actionDef.label;
             }
 
-            let html = KeybindsSystem.getControlHtml(
-                actionId, 
-                label, 
+            const html = KeybindsSystem.getControlHtml(
+                actionId,
+                label,
                 actionId === 'TOGGLE_SUPPLY_LINES' && mapSurface.isSupplyLinesActive()
             );
 

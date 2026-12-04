@@ -11,12 +11,9 @@ import { InputRouter, cursorManager } from '@/input/index.js';
 import { ModalManager } from '@/shell/modalManager.js';
 import { SoundService } from '@/core/sound.js';
 import { mapSurface, MapSurface, mapInputReceiver } from '@/map/index.js';
-import { overlayCoordinator } from '@/overlays/index.js';
-
-import { ControlBar } from '@/shell/ButtonHintBar.js';
-import { InfoBar } from '@/shell/StatusBar.js';
-import { InfoCard } from '@/overlays/StatsGroup.js';
 import {
+    overlayCoordinator,
+    StatsGroup,
     CustomMarkerCard,
     LocationCard,
     QuestCard,
@@ -24,8 +21,15 @@ import {
     SearchPanel,
     LocationsList
 } from '@/overlays/index.js';
-import { SettingsMenu } from '@/shell/SettingsMenu.js';
-import { showFastTravelConfirmationModal, showFastTravelErrorModal } from '@/shell/Modals.js';
+
+import {
+    ButtonHintBar,
+    ButtonHintMenu,
+    StatusBar,
+    SettingsMenu,
+    showFastTravelConfirmationModal,
+    showFastTravelErrorModal
+} from '@/shell/index.js';
 
 import { injectSVGFilters } from '@/utils/svgFilters.js';
 
@@ -50,7 +54,7 @@ function wireMapEventsToCards(surface: MapSurface) {
     });
 
     surface.events.on('worldspaceChange', (payload) => {
-        InfoBar.updateWorldspace(payload.worldspaceId);
+        StatusBar.updateWorldspace(payload.worldspaceId);
     });
 
     surface.events.on('markerSelect', (payload) => {
@@ -178,22 +182,22 @@ initializeF4SEBindings(async (payload: F4SEMapPayload) => {
     domainState.setPayload(payload);
     snapSelectedWorldspaceIfHidden();
     mapSurface.render();
-    InfoCard.init(payload.player);
+    StatsGroup.init(payload.player);
     QuestList.init();
     LocationsList.init();
     QuestCard.init();
     LocationCard.init();
     CustomMarkerCard.init();
     SearchPanel.init();
-    ControlBar.render(InputRouter.getFocus());
+    ButtonHintBar.render(InputRouter.getFocus());
 });
 
 window.addEventListener('FrameTick', (e: Event) => {
     const customEvent = e as CustomEvent;
     if (customEvent.detail) {
         if (!mapClosedFlag) {
-            InfoCard.update(customEvent.detail);
-            InfoBar.updateTime(customEvent.detail);
+            StatsGroup.update(customEvent.detail);
+            StatusBar.updateTime(customEvent.detail);
         }
         if (customEvent.detail.player) {
             const player = customEvent.detail.player;
@@ -249,8 +253,9 @@ window.addEventListener('DOMContentLoaded', () => {
 
     overlayCoordinator.init();
     SettingsMenu.init();
-    ControlBar.init();
-    InfoBar.init();
+    ButtonHintBar.init();
+    ButtonHintMenu.init();
+    StatusBar.init();
 
     if (import.meta.env.DEV) {
         import('./dev/mock.js').then(({ initMockData }) => {
