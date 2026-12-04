@@ -12,6 +12,37 @@ import type { MapSurface } from '@/map/mapSurface.js';
 
 export let activeHoveredMarker: HTMLElement | null = null;
 
+const HYPHENATED_TOKEN_RE = /(\S*-\S+)/;
+
+/**
+ * Populates the map nametag while preventing mid-word breaks on hyphenated
+ * tokens (e.g. "Nuka-Cola", "Vault-Tec", "0BB-915"). Uses CSS nowrap spans
+ * instead of U+2011 (non-breaking hyphen) because the bundled Piboto fonts
+ * lack a U+2011 glyph, which caused hyphens — including spaced separators
+ * like "Vault 111 - Government Facility" — to disappear when rendered.
+ */
+function setGlobalNametagText(el: HTMLElement, text: string): void {
+    if (!HYPHENATED_TOKEN_RE.test(text)) {
+        el.textContent = text;
+        return;
+    }
+
+    el.textContent = '';
+    const parts = text.split(HYPHENATED_TOKEN_RE);
+    for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        if (!part) continue;
+        if (i % 2 === 1) {
+            const span = document.createElement('span');
+            span.className = 'nametag-nowrap';
+            span.textContent = part;
+            el.appendChild(span);
+        } else {
+            el.appendChild(document.createTextNode(part));
+        }
+    }
+}
+
 export const MarkerInteractionManager = {
     _surface: null as MapSurface | null,
     _containerEl: null as HTMLElement | null,
@@ -195,7 +226,7 @@ export const MarkerInteractionManager = {
             const svg = target.querySelector('svg');
             
             if (container && globalTag && target.dataset.displayName) {
-                globalTag.textContent = target.dataset.displayName.replace(/-/g, '\u2011');
+                setGlobalNametagText(globalTag, target.dataset.displayName);
 
                 if (!target.classList.contains('menu-active') && !target.classList.contains('hide-tooltip-override')) {
                     globalTag.classList.add('is-visible');
