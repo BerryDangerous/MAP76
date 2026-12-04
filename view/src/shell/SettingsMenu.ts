@@ -36,8 +36,7 @@ export const SettingsMenu = {
     container: null as HTMLElement | null,
     backdrop: null as HTMLElement | null,
     controls: [] as SettingControlEntry[],
-    previousFocus: null as FocusOwner | null,
-    
+
     tabsContainer: null as HTMLElement | null,
     listContainer: null as HTMLElement | null,
     activeTab: 'DISPLAY' as SettingsTab,
@@ -406,7 +405,6 @@ export const SettingsMenu = {
         document.body.classList.add('settings-open');
         this.isOpen = true;
 
-        this.previousFocus = InputRouter.getFocus();
         InputRouter.push(FocusOwner.SETTINGS_MENU);
         this.focusActiveTab();
     },
@@ -417,10 +415,8 @@ export const SettingsMenu = {
         this.backdrop!.classList.add('panel-hidden');
         document.body.classList.remove('settings-open');
         this.isOpen = false;
-        
-        if (this.previousFocus) {
-            InputRouter.push(this.previousFocus);
-        }
+
+        InputRouter.remove(FocusOwner.SETTINGS_MENU);
     },
 
     forceClose() {
