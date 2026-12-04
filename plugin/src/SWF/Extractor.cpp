@@ -1,4 +1,3 @@
-#include "PCH.h"
 #include "SWF/Extractor.h"
 #include "SWF/BitReader.h"
 #include "SWF/Decompressor.h"
@@ -57,11 +56,13 @@ namespace
 
 namespace MAP76::SWF
 {
-    std::optional<VaultBoyAnimationData> Extractor::Extract(std::span<const uint8_t> a_rawSwf)
+    std::optional<VaultBoyAnimationData> Extractor::Extract(std::span<const uint8_t> a_rawSwf, std::string* a_error)
     {
-        auto uncompressed = Decompress(a_rawSwf);
+        auto uncompressed = Decompress(a_rawSwf, a_error);
         if (!uncompressed || uncompressed->size() < 8) {
-            REX::ERROR("MAP76::SWF: Failed to decompress SWF stream.");
+            if (a_error && a_error->empty()) {
+                *a_error = "Failed to decompress SWF stream.";
+            }
             return std::nullopt;
         }
 
@@ -168,7 +169,9 @@ namespace MAP76::SWF
 
         const uint16_t mainSpriteId = FindPrimarySpriteId(spriteFrameCounts);
         if (mainSpriteId == 0 || !spritePayloads.contains(mainSpriteId)) {
-            REX::WARN("MAP76::SWF: No valid animated DefineSprite found in SWF.");
+            if (a_error) {
+                *a_error = "No valid animated DefineSprite found in SWF.";
+            }
             return std::nullopt;
         }
 

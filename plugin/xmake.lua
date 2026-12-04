@@ -60,11 +60,21 @@ add_requires("nlohmann_json")
 includes("lib/commonlibf4")
 set_project(project_name)
 
+target("map76_swf")
+    set_kind("static")
+    add_packages("nlohmann_json")
+    add_includedirs("src", { public = true })
+    add_files("src/SWF/*.cpp")
+
+    if is_plat("windows") then
+        add_cxflags("/permissive-", "/wd4200", "/wd4201", "/wd4324")
+    end
+
 target(project_name)
     set_kind("shared")
     set_filename(project_name .. ".dll")
 
-    add_deps("commonlibf4")
+    add_deps("commonlibf4", "map76_swf")
     add_packages("nlohmann_json")
 
     on_load(function(target)
@@ -130,7 +140,7 @@ target(project_name)
 
     set_pcxxheader("src/PCH.h")
     add_includedirs("src")
-    add_files("src/**.cpp")
+    add_files("src/**.cpp|SWF/*.cpp")
 
     add_defines("WIN32_LEAN_AND_MEAN", "NOMINMAX")
     add_defines("SPDLOG_USE_STD_FORMAT")

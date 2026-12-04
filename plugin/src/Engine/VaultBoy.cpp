@@ -194,9 +194,10 @@ namespace MAP76::Engine::VaultBoy
             return "";
         }
 
-        auto extracted = SWF::Extractor::Extract(swfBytes);
+        std::string extractError;
+        auto extracted = SWF::Extractor::Extract(swfBytes, &extractError);
         if (!extracted) {
-            REX::WARN("MAP76: Failed to extract SWF vector data: {}", a_resolvedPath);
+            REX::WARN("MAP76: Failed to extract SWF vector data ({}): {}", a_resolvedPath, extractError);
             return "";
         }
 

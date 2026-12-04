@@ -1,4 +1,3 @@
-#include "PCH.h"
 #include "SWF/TimelineParser.h"
 
 namespace

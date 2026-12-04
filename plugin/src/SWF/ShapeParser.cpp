@@ -1,4 +1,3 @@
-#include "PCH.h"
 #include "SWF/ShapeParser.h"
 #include <charconv>
 

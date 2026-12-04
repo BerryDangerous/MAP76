@@ -1,4 +1,3 @@
-#include "PCH.h"
 #include "SWF/Decompressor.h"
 
 #define MINIZ_NO_STDIO
@@ -8,6 +7,7 @@
 #include "SWF/miniz.c"
 
 #include <cstring>
+#include <format>
 #include <string_view>
 
 namespace MAP76::SWF
@@ -17,12 +17,19 @@ namespace MAP76::SWF
         inline constexpr std::size_t HEADER_PREFIX_SIZE = 8;
         inline constexpr std::size_t ZLIB_STREAM_OFFSET = 8;
         inline constexpr uint32_t MAX_DECOMPRESSED_SWF_SIZE = 64 * 1024 * 1024; // 64 MB sanity limit
+
+        void SetError(std::string* a_error, std::string a_msg)
+        {
+            if (a_error) {
+                *a_error = std::move(a_msg);
+            }
+        }
     }
 
-    std::optional<std::vector<uint8_t>> Decompress(std::span<const uint8_t> a_input)
+    std::optional<std::vector<uint8_t>> Decompress(std::span<const uint8_t> a_input, std::string* a_error)
     {
         if (a_input.size() < HEADER_PREFIX_SIZE) {
-            REX::ERROR("MAP76::SWF: Input buffer too small for SWF header prefix ({} bytes).", a_input.size());
+            SetError(a_error, std::format("Input buffer too small for SWF header prefix ({} bytes).", a_input.size()));
             return std::nullopt;
         }
 
@@ -32,7 +39,7 @@ namespace MAP76::SWF
         std::memcpy(&uncompressedLength, a_input.data() + 4, sizeof(uint32_t));
 
         if (uncompressedLength < HEADER_PREFIX_SIZE || uncompressedLength > MAX_DECOMPRESSED_SWF_SIZE) {
-            REX::ERROR("MAP76::SWF: Invalid or unreasonable uncompressed length ({} bytes).", uncompressedLength);
+            SetError(a_error, std::format("Invalid or unreasonable uncompressed length ({} bytes).", uncompressedLength));
             return std::nullopt;
         }
 
@@ -60,7 +67,7 @@ namespace MAP76::SWF
             );
 
             if (status != MZ_OK) {
-                REX::ERROR("MAP76::SWF: miniz uncompress failed with error code: {}", status);
+                SetError(a_error, std::format("miniz uncompress failed with error code: {}", status));
                 return std::nullopt;
             }
 
@@ -68,7 +75,7 @@ namespace MAP76::SWF
             return output;
         }
 
-        REX::ERROR("MAP76::SWF: Unsupported SWF signature '{}'.", signature);
+        SetError(a_error, std::format("Unsupported SWF signature '{}'.", signature));
         return std::nullopt;
     }
 }

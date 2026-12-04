@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace MAP76::SWF
@@ -19,5 +20,8 @@ namespace MAP76::SWF
      * file size, decompresses the payload using miniz, and returns a contiguous uncompressed
      * buffer starting with signature 'FWS'.
      */
-    [[nodiscard]] std::optional<std::vector<uint8_t>> Decompress(std::span<const uint8_t> a_input);
+    [[nodiscard]] std::optional<std::vector<uint8_t>> Decompress(
+        std::span<const uint8_t> a_input,
+        std::string* a_error = nullptr
+    );
 }
