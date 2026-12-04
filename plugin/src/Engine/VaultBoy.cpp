@@ -23,7 +23,7 @@ namespace MAP76::Engine::VaultBoy
 {
     namespace
     {
-        constexpr uint32_t CACHE_FORMAT_VERSION = 1;
+        constexpr uint32_t CACHE_FORMAT_VERSION = 2;
         constexpr std::size_t SWF_READ_CHUNK_SIZE = 8192;
         constexpr std::size_t MAX_SWF_FILE_SIZE = 16u * 1024u * 1024u;
         const std::filesystem::path CACHE_DIR = "Data/F4SE/Plugins/MAP76/cache/vaultboys";

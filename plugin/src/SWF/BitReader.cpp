@@ -115,6 +115,11 @@ namespace MAP76::SWF
         return static_cast<int16_t>(ReadUI16());
     }
 
+    float BitReader::ReadFixed8()
+    {
+        return static_cast<float>(ReadUI16()) / 256.0f;
+    }
+
     Rect BitReader::ReadRect()
     {
         AlignByte();
@@ -215,20 +220,20 @@ namespace MAP76::SWF
 
         if (hasMult && nBits > 0) {
             // Flash stores multiplier terms as fixed 8.8 (divide by 256.0f)
-            (void)ReadSignedBits(nBits); // rMult
-            (void)ReadSignedBits(nBits); // gMult
-            (void)ReadSignedBits(nBits); // bMult
+            ct.rMult = static_cast<float>(ReadSignedBits(nBits)) / 256.0f;
+            ct.gMult = static_cast<float>(ReadSignedBits(nBits)) / 256.0f;
+            ct.bMult = static_cast<float>(ReadSignedBits(nBits)) / 256.0f;
             if (a_hasAlpha) {
-                ct.alphaMult = static_cast<float>(ReadSignedBits(nBits)) / 256.0f;
+                ct.aMult = static_cast<float>(ReadSignedBits(nBits)) / 256.0f;
             }
         }
 
         if (hasAdd && nBits > 0) {
-            (void)ReadSignedBits(nBits); // rAdd
-            (void)ReadSignedBits(nBits); // gAdd
-            (void)ReadSignedBits(nBits); // bAdd
+            ct.rAdd = static_cast<float>(ReadSignedBits(nBits));
+            ct.gAdd = static_cast<float>(ReadSignedBits(nBits));
+            ct.bAdd = static_cast<float>(ReadSignedBits(nBits));
             if (a_hasAlpha) {
-                ct.alphaAdd = static_cast<float>(ReadSignedBits(nBits)) / 255.0f;
+                ct.aAdd = static_cast<float>(ReadSignedBits(nBits));
             }
         }
 

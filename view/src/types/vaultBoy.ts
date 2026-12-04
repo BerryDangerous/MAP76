@@ -1,26 +1,69 @@
 /**
  * vaultBoy.ts
  *
- * Defines the contract types for extracted Flash vector Vault Boy animations,
- * including 2D affine numeric transformation matrices, draw calls, and timeline frames.
+ * Defines the v2 non-flattened scene-graph contract for extracted Flash SWF animations,
+ * including shapes (solid fills, gradients, strokes), sprites, timelines, masks, and color transforms.
  */
 
 export type MatrixTuple = [number, number, number, number, number, number];
+export type ColorTransformTuple = [number, number, number, number, number, number, number, number];
 
-export interface DrawCall {
-    /** Unique path ID corresponding to an entry in the SVG path dictionary (e.g. 's16_f1') */
-    p: string;
-    /** Solid fill color in hex format (e.g. '#ffffff') or 'none' */
-    f: string;
-    /** Normalized fill opacity (0.0 to 1.0) */
+export interface GradientStop {
     o: number;
-    /** Optional 2D affine transformation matrix tuple [a, b, c, d, tx, ty] */
-    t?: MatrixTuple | null;
+    c: string;
+    a: number;
 }
 
-export interface FrameData {
-    t: MatrixTuple;
-    calls: DrawCall[];
+export interface GradientStyle {
+    k: 'linear' | 'radial';
+    m: MatrixTuple;
+    s: GradientStop[];
+    f?: number;
+    sp?: 'pad' | 'reflect' | 'repeat';
+}
+
+export interface StrokeStyle {
+    w: number;
+    c?: string;
+    a?: number;
+    g?: GradientStyle;
+    cap?: 'round' | 'butt' | 'square';
+    join?: 'round' | 'bevel' | 'miter';
+    ml?: number;
+    ns?: boolean;
+}
+
+export interface ShapeDrawOp {
+    id: string;
+    d: string;
+    f?: string;
+    a?: number;
+    g?: GradientStyle;
+    st?: StrokeStyle;
+    wr?: 'nonzero' | 'evenodd';
+}
+
+export interface ShapeDef {
+    ops: ShapeDrawOp[];
+}
+
+export interface DisplayInstance {
+    d: number;
+    id: number;
+    m?: MatrixTuple;
+    cx?: ColorTransformTuple;
+    cd?: number;
+    r?: number;
+    n?: string;
+    bm?: number;
+}
+
+export interface TimelineFrame {
+    i: DisplayInstance[];
+}
+
+export interface SpriteDef {
+    frames: TimelineFrame[];
 }
 
 export interface VaultBoyAnimationData {
@@ -29,8 +72,18 @@ export interface VaultBoyAnimationData {
         sourceSwf?: string;
         sourceSize?: number;
     };
+    version: number;
     width: number;
     height: number;
-    paths: Record<string, string>;
-    frames: FrameData[];
+    origin?: [number, number];
+    fps: number;
+    frameCount: number;
+    shapes: Record<string, ShapeDef>;
+    sprites: Record<string, SpriteDef>;
+}
+
+export interface VaultBoyRenderOptions {
+    hiddenCharIds?: ReadonlySet<number>;
+    hiddenOpIds?: ReadonlySet<string>;
+    colorOverride?: (op: ShapeDrawOp, charId: number) => string | undefined;
 }

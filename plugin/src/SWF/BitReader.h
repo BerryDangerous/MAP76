@@ -49,6 +49,7 @@ namespace MAP76::SWF
         [[nodiscard]] uint16_t ReadUI16();
         [[nodiscard]] uint32_t ReadUI32();
         [[nodiscard]] int16_t ReadSI16();
+        [[nodiscard]] float ReadFixed8();
 
         // --- SWF High-Level Structures ---
         [[nodiscard]] Rect ReadRect();

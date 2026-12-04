@@ -2,45 +2,36 @@
 
 #include "SWF/BitReader.h"
 #include "SWF/Types.h"
-#include "SWF/ShapeParser.h"
 #include <cstdint>
 #include <map>
 #include <span>
-#include <vector>
+#include <unordered_set>
 
 namespace MAP76::SWF
 {
     /**
-     * @brief An active display object placed on the virtual Flash display list at a specific depth.
+     * @brief Stateful display-list timeline builder shared by the root SWF timeline
+     *        and nested DefineSprite tags.
      */
-    struct DisplayObject
+    class TimelineBuilder
     {
-        uint16_t characterId{0};
-        Matrix2D matrix{};
-        float alpha{1.0f};
+    public:
+        void ProcessTag(uint16_t a_tagCode, BitReader& a_reader, std::size_t a_payloadEnd);
+
+        [[nodiscard]] SpriteDef Finalize(const std::unordered_set<uint16_t>& a_morphIds) const;
+        [[nodiscard]] std::size_t FrameCount() const noexcept { return _frames.size(); }
+
+    private:
+        std::map<uint16_t, DisplayInstance> _displayList;
+        std::vector<TimelineFrame> _frames;
     };
 
-    /**
-     * @brief Interprets Flash SWF sprite control tags (PlaceObject2, RemoveObject2, ShowFrame)
-     *        and builds a linear, GPU-friendly timeline of pre-multiplied draw calls.
-     */
     class TimelineParser
     {
     public:
-        /**
-         * @brief Parses a DefineSprite payload and generates its frame sequence.
-         *
-         * @param a_spriteData Raw byte payload of the DefineSprite tag.
-         * @param a_shapes Dictionary of all shapes defined in the SWF, indexed by shapeId.
-         * @param a_rootTransform The root transformation matrix assigned when this sprite was placed in the root timeline.
-         * @param a_childSprites Optional map of pre-parsed child sprite timelines used to flatten nested sprites.
-         * @return Vector of FrameData containing linear depth-sorted draw calls for each frame.
-         */
-        static std::vector<FrameData> ParseSprite(
+        [[nodiscard]] static SpriteDef ParseSprite(
             std::span<const uint8_t> a_spriteData,
-            const std::map<uint16_t, ExtractedShape>& a_shapes,
-            const Matrix2D& a_rootTransform,
-            const std::map<uint16_t, std::vector<FrameData>>& a_childSprites = {}
+            const std::unordered_set<uint16_t>& a_morphIds
         );
     };
 }

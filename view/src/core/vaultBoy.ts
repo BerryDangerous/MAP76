@@ -29,12 +29,15 @@ function requestVaultBoyAnimationNative(key: string): void {
 export function registerVaultBoyAnimation(key: string, data: VaultBoyAnimationData): void {
     dataCache.set(key, data);
 
-    // Pre-cache Path2D objects for this animation
-    if (data.paths) {
-        for (const [pathId, d] of Object.entries(data.paths)) {
-            const cacheKey = `${key}:${pathId}`;
-            if (!pathCache.has(cacheKey)) {
-                pathCache.set(cacheKey, new Path2D(d));
+    // Pre-cache Path2D objects for all shape ops in this animation
+    if (data.shapes) {
+        for (const shape of Object.values(data.shapes)) {
+            if (!shape?.ops) continue;
+            for (const op of shape.ops) {
+                const cacheKey = `${key}:${op.id}`;
+                if (!pathCache.has(cacheKey) && op.d) {
+                    pathCache.set(cacheKey, new Path2D(op.d));
+                }
             }
         }
     }

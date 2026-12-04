@@ -87,15 +87,17 @@ int main(int argc, char** argv)
             out << dumped;
         }
 
-        std::size_t totalCalls = 0;
-        for (const auto& fr : extracted->frames) {
-            totalCalls += fr.calls.size();
+        std::size_t totalOps = 0;
+        for (const auto& [cid, shape] : extracted->shapes) {
+            totalOps += shape.ops.size();
         }
         std::cout << "OK   " << swfPath.filename().string()
                   << " | " << extracted->width << "x" << extracted->height
-                  << " | frames=" << extracted->frames.size()
-                  << " | paths=" << extracted->paths.size()
-                  << " | totalCalls=" << totalCalls
+                  << " | fps=" << extracted->fps
+                  << " | frames=" << extracted->frameCount
+                  << " | shapes=" << extracted->shapes.size()
+                  << " | ops=" << totalOps
+                  << " | sprites=" << extracted->sprites.size()
                   << " | json=" << dumped.size() << " B"
                   << " | " << ms << " ms\n";
         ++okCount;

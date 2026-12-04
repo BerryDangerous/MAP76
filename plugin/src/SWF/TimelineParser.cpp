@@ -4,37 +4,46 @@ namespace
 {
     using namespace MAP76::SWF;
 
-    void AssembleFrameDrawCalls(
-        const std::map<uint16_t, DisplayObject>& a_displayList,
-        const std::map<uint16_t, ExtractedShape>& a_shapes,
-        const std::map<uint16_t, std::vector<FrameData>>& a_childSprites,
-        std::size_t a_currentFrameIndex,
-        std::vector<DrawCall>& a_outCalls)
+    void SkipBytes(BitReader& a_reader, std::size_t a_count)
     {
-        for (const auto& [depth, obj] : a_displayList) {
-            if (auto shapeIt = a_shapes.find(obj.characterId); shapeIt != a_shapes.end()) {
-                for (const auto& sub : shapeIt->second.subPaths) {
-                    DrawCall call{};
-                    call.p = sub.pathId;
-                    call.f = sub.fill;
-                    call.o = sub.opacity * obj.alpha;
-                    call.t = obj.matrix;
-                    a_outCalls.push_back(std::move(call));
-                }
-            } else if (auto childIt = a_childSprites.find(obj.characterId); childIt != a_childSprites.end()) {
-                const auto& childFrames = childIt->second;
-                if (!childFrames.empty()) {
-                    const std::size_t childIdx = a_currentFrameIndex % childFrames.size();
-                    const auto& childFrame = childFrames[childIdx];
-                    for (const auto& childCall : childFrame.calls) {
-                        DrawCall call{};
-                        call.p = childCall.p;
-                        call.f = childCall.f;
-                        call.o = childCall.o * obj.alpha;
-                        call.t = childCall.t ? obj.matrix.Multiply(*childCall.t) : obj.matrix;
-                        a_outCalls.push_back(std::move(call));
-                    }
-                }
+        (void)a_reader.ReadBytes(a_count);
+    }
+
+    void SkipSurfaceFilterList(BitReader& a_reader)
+    {
+        const uint8_t numFilters = a_reader.ReadUI8();
+        for (uint8_t i = 0; i < numFilters; ++i) {
+            const uint8_t filterId = a_reader.ReadUI8();
+            switch (filterId) {
+            case 0: // DropShadowFilter
+                SkipBytes(a_reader, 23);
+                break;
+            case 1: // BlurFilter
+                SkipBytes(a_reader, 9);
+                break;
+            case 2: // GlowFilter
+                SkipBytes(a_reader, 15);
+                break;
+            case 3: // BevelFilter
+                SkipBytes(a_reader, 27);
+                break;
+            case 4: // GradientGlowFilter
+            case 7: { // GradientBevelFilter
+                const uint8_t numColors = a_reader.ReadUI8();
+                SkipBytes(a_reader, static_cast<std::size_t>(numColors) * 5 + 19);
+                break;
+            }
+            case 5: { // ConvolutionFilter
+                const uint8_t mx = a_reader.ReadUI8();
+                const uint8_t my = a_reader.ReadUI8();
+                SkipBytes(a_reader, 8 + static_cast<std::size_t>(mx) * my * 4 + 5);
+                break;
+            }
+            case 6: // ColorMatrixFilter
+                SkipBytes(a_reader, 80);
+                break;
+            default:
+                return;
             }
         }
     }
@@ -42,25 +51,186 @@ namespace
 
 namespace MAP76::SWF
 {
-    std::vector<FrameData> TimelineParser::ParseSprite(
-        std::span<const uint8_t> a_spriteData,
-        const std::map<uint16_t, ExtractedShape>& a_shapes,
-        const Matrix2D& a_rootTransform,
-        const std::map<uint16_t, std::vector<FrameData>>& a_childSprites)
+    void TimelineBuilder::ProcessTag(uint16_t a_tagCode, BitReader& a_reader, std::size_t a_payloadEnd)
     {
-        std::vector<FrameData> frames;
+        const auto tagType = static_cast<TagType>(a_tagCode);
 
-        // A valid DefineSprite tag contains at least SpriteId (UI16) and FrameCount (UI16)
+        switch (tagType) {
+        case TagType::ShowFrame: {
+            TimelineFrame frame{};
+            frame.instances.reserve(_displayList.size());
+            for (const auto& [depth, inst] : _displayList) {
+                if (inst.characterId != 0) {
+                    frame.instances.push_back(inst);
+                }
+            }
+            _frames.push_back(std::move(frame));
+            break;
+        }
+
+        case TagType::PlaceObject: {
+            const uint16_t characterId = a_reader.ReadUI16();
+            const uint16_t depth = a_reader.ReadUI16();
+            const Matrix2D matrix = a_reader.ReadMatrix();
+            ColorTransform ct{};
+            if (a_reader.ByteOffset() < a_payloadEnd) {
+                ct = a_reader.ReadColorTransform(false);
+            }
+            DisplayInstance inst{};
+            inst.depth = depth;
+            inst.characterId = characterId;
+            inst.matrix = matrix;
+            inst.colorTransform = ct;
+            _displayList[depth] = std::move(inst);
+            break;
+        }
+
+        case TagType::PlaceObject2: {
+            const uint8_t flags = a_reader.ReadUI8();
+            const uint16_t depth = a_reader.ReadUI16();
+
+            const bool placeFlagMove     = (flags & 0x01) != 0;
+            const bool hasCharacter      = (flags & 0x02) != 0;
+            const bool hasMatrix         = (flags & 0x04) != 0;
+            const bool hasColorTransform = (flags & 0x08) != 0;
+            const bool hasRatio          = (flags & 0x10) != 0;
+            const bool hasName           = (flags & 0x20) != 0;
+            const bool hasClipDepth      = (flags & 0x40) != 0;
+
+            if (!placeFlagMove) {
+                DisplayInstance fresh{};
+                fresh.depth = depth;
+                _displayList[depth] = std::move(fresh);
+            }
+            DisplayInstance& inst = _displayList[depth];
+            inst.depth = depth;
+
+            if (hasCharacter) {
+                inst.characterId = a_reader.ReadUI16();
+            }
+            if (hasMatrix) {
+                inst.matrix = a_reader.ReadMatrix();
+            }
+            if (hasColorTransform) {
+                inst.colorTransform = a_reader.ReadColorTransform(true);
+            }
+            if (hasRatio) {
+                inst.ratio = a_reader.ReadUI16();
+            }
+            if (hasName) {
+                inst.name = a_reader.ReadString();
+            }
+            if (hasClipDepth) {
+                inst.clipDepth = a_reader.ReadUI16();
+            }
+            break;
+        }
+
+        case TagType::PlaceObject3: {
+            const uint8_t flags1 = a_reader.ReadUI8();
+            const uint8_t flags2 = a_reader.ReadUI8();
+            const uint16_t depth = a_reader.ReadUI16();
+
+            const bool placeFlagMove     = (flags1 & 0x01) != 0;
+            const bool hasCharacter      = (flags1 & 0x02) != 0;
+            const bool hasMatrix         = (flags1 & 0x04) != 0;
+            const bool hasColorTransform = (flags1 & 0x08) != 0;
+            const bool hasRatio          = (flags1 & 0x10) != 0;
+            const bool hasName           = (flags1 & 0x20) != 0;
+            const bool hasClipDepth      = (flags1 & 0x40) != 0;
+
+            const bool hasFilterList     = (flags2 & 0x01) != 0;
+            const bool hasBlendMode      = (flags2 & 0x02) != 0;
+            const bool hasCacheAsBitmap  = (flags2 & 0x04) != 0;
+            const bool hasClassName      = (flags2 & 0x08) != 0;
+            const bool hasImage          = (flags2 & 0x10) != 0;
+
+            if (!placeFlagMove) {
+                DisplayInstance fresh{};
+                fresh.depth = depth;
+                _displayList[depth] = std::move(fresh);
+            }
+            DisplayInstance& inst = _displayList[depth];
+            inst.depth = depth;
+
+            if (hasClassName || (hasImage && hasCharacter)) {
+                (void)a_reader.ReadString();
+            }
+            if (hasCharacter) {
+                inst.characterId = a_reader.ReadUI16();
+            }
+            if (hasMatrix) {
+                inst.matrix = a_reader.ReadMatrix();
+            }
+            if (hasColorTransform) {
+                inst.colorTransform = a_reader.ReadColorTransform(true);
+            }
+            if (hasRatio) {
+                inst.ratio = a_reader.ReadUI16();
+            }
+            if (hasName) {
+                inst.name = a_reader.ReadString();
+            }
+            if (hasClipDepth) {
+                inst.clipDepth = a_reader.ReadUI16();
+            }
+            if (hasFilterList) {
+                SkipSurfaceFilterList(a_reader);
+            }
+            if (hasBlendMode) {
+                inst.blendMode = a_reader.ReadUI8();
+            }
+            if (hasCacheAsBitmap) {
+                (void)a_reader.ReadUI8();
+            }
+            break;
+        }
+
+        case TagType::RemoveObject: {
+            (void)a_reader.ReadUI16(); // CharacterId
+            const uint16_t depth = a_reader.ReadUI16();
+            _displayList.erase(depth);
+            break;
+        }
+
+        case TagType::RemoveObject2: {
+            const uint16_t depth = a_reader.ReadUI16();
+            _displayList.erase(depth);
+            break;
+        }
+
+        default:
+            break;
+        }
+    }
+
+    SpriteDef TimelineBuilder::Finalize(const std::unordered_set<uint16_t>& a_morphIds) const
+    {
+        SpriteDef sprite;
+        sprite.frames = _frames;
+        for (auto& frame : sprite.frames) {
+            for (auto& inst : frame.instances) {
+                if (inst.ratio.has_value() && !a_morphIds.contains(inst.characterId)) {
+                    inst.ratio.reset();
+                }
+            }
+        }
+        return sprite;
+    }
+
+    SpriteDef TimelineParser::ParseSprite(
+        std::span<const uint8_t> a_spriteData,
+        const std::unordered_set<uint16_t>& a_morphIds)
+    {
         if (a_spriteData.size() < 4) {
-            return frames;
+            return {};
         }
 
         BitReader reader(a_spriteData);
         (void)reader.ReadUI16(); // SpriteId
-        const uint16_t expectedFrameCount = reader.ReadUI16();
-        frames.reserve(expectedFrameCount);
+        (void)reader.ReadUI16(); // FrameCount
 
-        std::map<uint16_t, DisplayObject> displayList;
+        TimelineBuilder builder;
 
         while (reader.BytesRemaining() >= 2) {
             const uint16_t tagCodeAndLength = reader.ReadUI16();
@@ -71,141 +241,20 @@ namespace MAP76::SWF
                 tagLength = reader.ReadUI32();
             }
 
-            const std::size_t tagPayloadStart = reader.ByteOffset();
-            const std::size_t tagPayloadEnd = tagPayloadStart + tagLength;
+            const std::size_t payloadStart = reader.ByteOffset();
+            const std::size_t payloadEnd = std::min(payloadStart + tagLength, a_spriteData.size());
 
-            const auto tagType = static_cast<TagType>(tagCode);
-            if (tagType == TagType::End) {
+            if (static_cast<TagType>(tagCode) == TagType::End) {
                 break;
             }
 
-            switch (tagType) {
-            case TagType::ShowFrame: {
-                FrameData currentFrame{};
-                currentFrame.t = a_rootTransform;
-                AssembleFrameDrawCalls(displayList, a_shapes, a_childSprites, frames.size(), currentFrame.calls);
-                frames.push_back(std::move(currentFrame));
-                break;
-            }
+            builder.ProcessTag(tagCode, reader, payloadEnd);
 
-            case TagType::PlaceObject2: {
-                const uint8_t flags = reader.ReadUI8();
-                const uint16_t depth = reader.ReadUI16();
-
-                const bool placeFlagMove      = (flags & 0x01) != 0;
-                const bool hasCharacter       = (flags & 0x02) != 0;
-                const bool hasMatrix          = (flags & 0x04) != 0;
-                const bool hasColorTransform  = (flags & 0x08) != 0;
-                const bool hasRatio           = (flags & 0x10) != 0;
-                const bool hasName            = (flags & 0x20) != 0;
-                const bool hasClipDepth       = (flags & 0x40) != 0;
-
-                if (!placeFlagMove) {
-                    displayList[depth] = DisplayObject{};
-                }
-                DisplayObject& obj = displayList[depth];
-
-                if (hasCharacter) {
-                    obj.characterId = reader.ReadUI16();
-                }
-                if (hasMatrix) {
-                    obj.matrix = reader.ReadMatrix();
-                }
-                if (hasColorTransform) {
-                    obj.alpha = reader.ReadColorTransform(true).ComputeFinalAlpha();
-                }
-                if (hasRatio) {
-                    (void)reader.ReadUI16();
-                }
-                if (hasName) {
-                    (void)reader.ReadString();
-                }
-                if (hasClipDepth) {
-                    (void)reader.ReadUI16();
-                }
-                break;
-            }
-
-            case TagType::PlaceObject3: {
-                const uint8_t flags1 = reader.ReadUI8();
-                const uint8_t flags2 = reader.ReadUI8();
-
-                const bool placeFlagMove      = (flags1 & 0x01) != 0;
-                const bool hasCharacter       = (flags1 & 0x02) != 0;
-                const bool hasMatrix          = (flags1 & 0x04) != 0;
-                const bool hasColorTransform  = (flags1 & 0x08) != 0;
-                const bool hasRatio           = (flags1 & 0x10) != 0;
-                const bool hasName            = (flags1 & 0x20) != 0;
-                const bool hasClipDepth       = (flags1 & 0x40) != 0;
-
-                const bool hasClassName       = (flags2 & 0x08) != 0;
-                const bool hasImage           = (flags2 & 0x10) != 0;
-
-                const uint16_t depth = reader.ReadUI16();
-
-                if (!placeFlagMove) {
-                    displayList[depth] = DisplayObject{};
-                }
-                DisplayObject& obj = displayList[depth];
-
-                if (hasClassName || (hasImage && hasCharacter)) {
-                    (void)reader.ReadString();
-                }
-                if (hasCharacter) {
-                    obj.characterId = reader.ReadUI16();
-                }
-                if (hasMatrix) {
-                    obj.matrix = reader.ReadMatrix();
-                }
-                if (hasColorTransform) {
-                    obj.alpha = reader.ReadColorTransform(true).ComputeFinalAlpha();
-                }
-                if (hasRatio) {
-                    (void)reader.ReadUI16();
-                }
-                if (hasName) {
-                    (void)reader.ReadString();
-                }
-                if (hasClipDepth) {
-                    (void)reader.ReadUI16();
-                }
-                break;
-            }
-
-            case TagType::RemoveObject2: {
-                const uint16_t depth = reader.ReadUI16();
-                displayList.erase(depth);
-                break;
-            }
-
-            case TagType::PlaceObject: {
-                const uint16_t characterId = reader.ReadUI16();
-                const uint16_t depth = reader.ReadUI16();
-                const Matrix2D matrix = reader.ReadMatrix();
-                displayList[depth] = DisplayObject{
-                    .characterId = characterId,
-                    .matrix = matrix,
-                    .alpha = 1.0f
-                };
-                break;
-            }
-
-            case TagType::RemoveObject: {
-                (void)reader.ReadUI16(); // CharacterId
-                const uint16_t depth = reader.ReadUI16();
-                displayList.erase(depth);
-                break;
-            }
-
-            default:
-                break;
-            }
-
-            if (reader.ByteOffset() < tagPayloadEnd) {
-                reader.Seek(tagPayloadEnd);
+            if (reader.ByteOffset() != payloadEnd) {
+                reader.Seek(payloadEnd);
             }
         }
 
-        return frames;
+        return builder.Finalize(a_morphIds);
     }
 }
