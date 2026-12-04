@@ -135,10 +135,12 @@ namespace MAP76::Engine::VaultBoy
             a_outBuffer.reserve(a_fileSize);
 
             uint8_t chunk[SWF_READ_CHUNK_SIZE]{};
-            for (;;) {
+            while (a_outBuffer.size() < a_fileSize) {
+                const std::size_t remaining = a_fileSize - a_outBuffer.size();
+                const std::size_t toRead = std::min(sizeof(chunk), remaining);
                 std::size_t bytesRead = 0;
                 DWORD exceptionCode = 0;
-                if (!TryReadStreamChunkSEH(&a_stream, chunk, sizeof(chunk), &bytesRead, &exceptionCode)) {
+                if (!TryReadStreamChunkSEH(&a_stream, chunk, toRead, &bytesRead, &exceptionCode)) {
                     REX::WARN("MAP76: Caught SEH exception 0x{:08X} while reading SWF stream '{}'; skipping asset.",
                         exceptionCode, a_resolvedPath);
                     a_outBuffer.clear();
@@ -149,15 +151,18 @@ namespace MAP76::Engine::VaultBoy
                     break;
                 }
 
-                if (bytesRead > MAX_SWF_FILE_SIZE - a_outBuffer.size()) {
-                    a_outBuffer.clear();
-                    return false;
-                }
-
-                a_outBuffer.insert(a_outBuffer.end(), chunk, chunk + bytesRead);
+                const std::size_t toAppend = std::min(bytesRead, remaining);
+                a_outBuffer.insert(a_outBuffer.end(), chunk, chunk + toAppend);
             }
 
-            return a_outBuffer.size() == a_fileSize;
+            if (a_outBuffer.size() != a_fileSize) {
+                REX::WARN("MAP76: Read {} / {} bytes for SWF stream '{}' (lastError={}).",
+                    a_outBuffer.size(), a_fileSize, a_resolvedPath, static_cast<uint32_t>(a_stream.lastError));
+                a_outBuffer.clear();
+                return false;
+            }
+
+            return true;
         }
     }
 
