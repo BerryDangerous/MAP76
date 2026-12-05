@@ -160,13 +160,24 @@ export const AssetManager = {
             configsToLoad.push(config);
         }
         
+        let rasterPreloadIndex = 0;
         for (const config of configsToLoad) {
             const textureData = this.getMapTextureData(config.texturePath);
             const layerId = `map-layer-${config.texturePath.replace(/[^a-zA-Z0-9]/g, '_')}`;
             
             if (!document.getElementById(layerId)) {
-                const layer = this.createMapLayer(layerId, textureData, config, false);
-                container.appendChild(layer);
+                if (textureData.type === 'svg') {
+                    const layer = this.createMapLayer(layerId, textureData, config, false);
+                    container.appendChild(layer);
+                } else {
+                    const delayMs = rasterPreloadIndex++ * 250;
+                    setTimeout(() => {
+                        if (!document.getElementById(layerId)) {
+                            const layer = this.createMapLayer(layerId, textureData, config, false);
+                            container.appendChild(layer);
+                        }
+                    }, delayMs);
+                }
             }
         }
     },

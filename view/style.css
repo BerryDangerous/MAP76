@@ -199,6 +199,17 @@ body, html {
     -webkit-user-drag: none;
 }
 
+#map-bg-backdrop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: var(--color-bg-base);
+    pointer-events: none;
+    z-index: 1;
+}
+
 .map-bg-layer {
     position: absolute;
     top: 0;
@@ -212,10 +223,14 @@ body, html {
     z-index: 0;
 }
 
+img.map-bg-layer {
+    opacity: 1;
+}
+
 .map-bg-layer.active {
     opacity: 1;
     pointer-events: auto;
-    z-index: 1;
+    z-index: 2;
 }
 
 
