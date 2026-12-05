@@ -116,17 +116,14 @@ export const AssetManager = {
             const svgElement = el.querySelector('svg');
             if (svgElement) svgElement.id = 'map-bg';
         } else {
-            const canvas = document.createElement('canvas');
-            const img = new Image();
+            const img = document.createElement('img');
+            img.decoding = 'async';
+            img.draggable = false;
             img.src = config.texturePath;
-            img.onload = () => {
-                canvas.width = img.width;
-                canvas.height = img.height;
-                const ctx = canvas.getContext('2d', { alpha: false });
-                if (ctx) ctx.drawImage(img, 0, 0);
-            };
-            el = canvas;
-            el.draggable = false;
+            if (typeof img.decode === 'function') {
+                img.decode().catch(() => {});
+            }
+            el = img;
         }
         
         el.id = layerId;
