@@ -1,3 +1,4 @@
+export { AppShell, appShell } from './AppShell.js';
 export { ButtonHintBar } from './ButtonHintBar.js';
 export { ButtonHintMenu } from './ButtonHintMenu.js';
 export { StatusBar } from './StatusBar.js';

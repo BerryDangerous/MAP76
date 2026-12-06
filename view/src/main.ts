@@ -1,35 +1,5 @@
-import { FastTravelStatus, PlayerData } from '@/types/map.js';
-import { F4SEMapPayload, SettlementData } from '@/types/payloads.js';
-
-import { initializeF4SEBindings, EngineBridge } from '@/core/bridge.js';
-import { appSettings, requestSettings } from '@/core/settings.js';
-import { domainState } from '@/core/state/index.js';
-import { getSwitchableWorldspaceIds } from '@/core/state/worldspaces.js';
-
-import { InputRouter, cursorManager } from '@/input/index.js';
-import { ModalManager } from '@/shell/modalManager.js';
-import { SoundService } from '@/core/sound.js';
-import { mapSurface, MapSurface, mapInputReceiver } from '@/map/index.js';
-import {
-    overlayCoordinator,
-    StatsGroup,
-    CustomMarkerCard,
-    LocationCard,
-    QuestCard,
-    QuestList,
-    SearchPanel,
-    LocationsList
-} from '@/overlays/index.js';
-
-import {
-    ButtonHintBar,
-    ButtonHintMenu,
-    StatusBar,
-    SettingsMenu,
-    showFastTravelConfirmationModal,
-    showFastTravelErrorModal
-} from '@/shell/index.js';
-
+import { mapSurface } from '@/map/index.js';
+import { appShell } from '@/shell/index.js';
 import { injectSVGFilters } from '@/utils/svgFilters.js';
 
 const globalConfig = window.DEFAULT_COMMONWEALTH_CONFIG;
@@ -44,228 +14,26 @@ if (navigator.userAgent.includes('Ultralight')) {
     document.body.classList.add('is-ultralight');
 }
 
-let mapClosedFlag = true;
-let pendingFastTravel: { formId: number; name: string } | null = null;
+appShell.bindBridge();
 
-function wireMapEventsToCards(surface: MapSurface) {
-    overlayCoordinator.setFastTravelHandler((formId, name) => {
-        surface.requestFastTravel(formId, name);
-    });
-
-    surface.events.on('worldspaceChange', (payload) => {
-        StatusBar.updateWorldspace(payload.worldspaceId);
-    });
-
-    surface.events.on('markerSelect', (payload) => {
-        mapSurface.clearSavedViewport(false);
-        overlayCoordinator.handleMarkerSelect(payload);
-    });
-
-    surface.events.on('emptyMapClick', (payload) => {
-        overlayCoordinator.handleEmptyMapClick(payload);
-    });
-
-    surface.events.on('panStart', () => {
-        overlayCoordinator.dismissActiveCard();
-    });
-
-    surface.events.on('fastTravelRequest', (payload) => {
-        pendingFastTravel = { formId: payload.formId, name: payload.name };
-        EngineBridge.checkFastTravelConditions(payload.formId);
-    });
-
-    EngineBridge.events.on('fastTravelCheckResult', (detail) => {
-        if (!pendingFastTravel) return;
-
-        if (detail.status === FastTravelStatus.SUCCESS) {
-            const { formId, name } = pendingFastTravel;
-            showFastTravelConfirmationModal(name, () => {
-                mapSurface.prepareForFastTravel(formId);
-                EngineBridge.requestFastTravel(formId);
-                overlayCoordinator.dismissActiveCard();
-            });
-        } else {
-            showFastTravelErrorModal(detail.status);
-        }
-        pendingFastTravel = null;
-    });
-
-    EngineBridge.events.on('fastTravelFailed', (detail) => {
-        showFastTravelErrorModal(detail.status);
-    });
-}
-
-export function onMapOpened(playerData?: PlayerData): void {
-    if (!mapClosedFlag) return;
-    mapClosedFlag = false;
-    SoundService.playMapOpen();
-    
-    if (playerData) {
-        const isWorldChange = domainState.lastPayload?.player?.worldspace !== undefined &&
-                              playerData.worldspace !== domainState.lastPayload.player.worldspace;
-        
-        if (isWorldChange && domainState.lastPayload && domainState.lastPayload.player) {
-            domainState.lastPayload.player.x = playerData.x;
-            domainState.lastPayload.player.y = playerData.y;
-            domainState.lastPayload.player.z = playerData.z;
-            domainState.lastPayload.player.angle = playerData.angle;
-            domainState.lastPayload.player.worldspace = playerData.worldspace;
-            domainState.setSelectedWorldspace(null);
-            if (appSettings.centerOnPlayerWhenOpened) {
-                mapSurface.setPendingCenterOnPlayer(true);
-            }
-            mapSurface.render(true);
-        } else {
-            mapSurface.updatePlayer(playerData);
-        }
-    }
-
-    if (appSettings.centerOnPlayerWhenOpened) {
-        if (domainState.player && domainState.player.active) {
-            mapSurface.centerOnWorldCoords(domainState.player.x, domainState.player.y);
-            mapSurface.setPendingCenterOnPlayer(false);
-        } else {
-            mapSurface.setPendingCenterOnPlayer(true);
-        }
-    }
-}
-
-export function onMapClosed(): void {
-    if (mapClosedFlag) return;
-    mapClosedFlag = true;
-    SoundService.playMapClose();
-    
-    if (appSettings.centerOnPlayerWhenOpened) {
-        mapSurface.setPendingCenterOnPlayer(true);
-        domainState.setSelectedWorldspace(null);
-        mapSurface.clearSavedViewport(false);
-        if (domainState.lastPayload) {
-            mapSurface.render(true);
-        }
-    }
-}
-
-export function setInitialWorldspace(worldspaceId: number, editorId: string): void {
-    if (domainState.selectedWorldspaceID !== null && domainState.selectedWorldspaceID !== undefined) {
-        return;
-    }
-
-    domainState.updatePlayer({ worldspace: worldspaceId });
-    mapSurface.updateWorldspaceConfig(worldspaceId, editorId);
-}
-
-export function resetUIState(): void {
-    mapSurface.setSupplyLinesActive(false);
-    overlayCoordinator.dismissAll();
-    ModalManager.close();
-    SettingsMenu.forceClose();
-}
-
-function snapSelectedWorldspaceIfHidden(): void {
-    if (!domainState.lastPayload || domainState.selectedWorldspaceID === null) return;
-    if (!getSwitchableWorldspaceIds().includes(domainState.selectedWorldspaceID)) {
-        domainState.setSelectedWorldspace(null);
-    }
-}
-
-EngineBridge.events.on('mapOpened', (playerData) => onMapOpened(playerData));
-EngineBridge.events.on('mapClosed', () => onMapClosed());
-EngineBridge.events.on('initialWorldspace', ({ worldspaceId, editorId }) => setInitialWorldspace(worldspaceId, editorId));
-EngineBridge.events.on('resetUIState', () => resetUIState());
-
-initializeF4SEBindings(async (payload: F4SEMapPayload) => {
-    requestSettings();
-    domainState.setPayload(payload);
-    snapSelectedWorldspaceIfHidden();
-    mapSurface.render();
-    StatsGroup.init(payload.player);
-    QuestList.init();
-    LocationsList.init();
-    QuestCard.init();
-    LocationCard.init();
-    CustomMarkerCard.init();
-    SearchPanel.init();
-    ButtonHintBar.render(InputRouter.getFocus());
-});
-
-EngineBridge.events.on('frameTick', (tick) => {
-    if (!mapClosedFlag) {
-        StatsGroup.update(tick);
-        StatusBar.updateTime(tick);
-    }
-    if (tick.player) {
-        const player = tick.player;
-        if (mapClosedFlag) {
-            if (!appSettings.centerOnPlayerWhenOpened) {
-                return;
-            }
-            const isWorldChange = domainState.lastPayload?.player?.worldspace !== undefined &&
-                                  player.worldspace !== domainState.lastPayload.player.worldspace;
-            if (isWorldChange && domainState.lastPayload && domainState.lastPayload.player) {
-                domainState.updatePlayer(player);
-                domainState.setSelectedWorldspace(null);
-                mapSurface.setPendingCenterOnPlayer(true);
-                mapSurface.render(true);
-            } else {
-                mapSurface.updatePlayer(player);
-                mapSurface.centerOnWorldCoords(player.x, player.y);
-            }
-        } else {
-            mapSurface.updatePlayer(player);
-        }
-    }
-});
-
-window.addEventListener('settingsUpdated', () => {
-    mapSurface.invalidateConfig();
-    snapSelectedWorldspaceIfHidden();
-    if (domainState.lastPayload) {
-        mapSurface.render();
-    }
-    QuestList.render?.();
-    LocationsList.render?.();
-    SearchPanel.render?.();
-});
-
-window.addEventListener('DOMContentLoaded', () => {
+function bootstrapDOM(): void {
     injectSVGFilters();
-    cursorManager.init();
-
-    const viewportElement = document.getElementById('map-viewport');
-    if (viewportElement) {
-        mapSurface.init({
-            viewportElement,
-            containerElement: document.getElementById('screen-container') ?? undefined,
-            markerLayer: document.getElementById('marker-layer') ?? undefined,
-            playerLayer: document.getElementById('player-layer') ?? undefined,
-            questLayer: document.getElementById('quest-layer') ?? undefined,
-            supplyLinesLayer: (document.getElementById('supply-lines-layer') as unknown as SVGSVGElement) ?? undefined
-        });
-        wireMapEventsToCards(mapSurface);
-    }
-
-    overlayCoordinator.init();
-    SettingsMenu.init();
-    ButtonHintBar.init();
-    ButtonHintMenu.init();
-    StatusBar.init();
+    appShell.mountDOM();
 
     if (import.meta.env.DEV) {
         import('./dev/mock.js').then(({ initMockData }) => {
             initMockData();
             if (typeof window.requestAssetCache === 'function') {
-                window.requestAssetCache("");
+                window.requestAssetCache('');
             }
         });
     } else if (window.requestFreshMapData) {
-        window.requestFreshMapData(""); 
+        window.requestFreshMapData('');
     }
+}
 
-    InputRouter.init();
-    InputRouter.setCloseMapHandler(() => {
-        resetUIState();
-        onMapClosed();
-        EngineBridge.closeMap();
-    });
-    InputRouter.push(mapInputReceiver);
-});
+if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', bootstrapDOM);
+} else {
+    bootstrapDOM();
+}

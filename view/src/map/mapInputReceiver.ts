@@ -1,21 +1,20 @@
 import { ControlActionDef, FocusOwner, InputReceiver, InputRouter, KeyAction } from '@/input/index.js';
 import { domainState } from '@/core/state/index.js';
 import { getSwitchableWorldspaceIds } from '@/core/state/worldspaces.js';
-import { getCornerConfig } from '@/overlays/positioning.js';
 import { SoundService } from '@/core/sound.js';
-import { QuestList, LocationsList, SearchPanel } from '@/overlays/index.js';
-import { SettingsMenu } from '@/shell/SettingsMenu.js';
 import { mapSurface } from './mapSurface.js';
 
+export interface MapInputHandlers {
+    onOpenSettings?: () => void;
+    onExpandPanel?: (action: KeyAction) => boolean;
+}
 export class MapInputReceiver implements InputReceiver {
     public readonly id = FocusOwner.MAP;
+    private handlers: MapInputHandlers = {};
 
-    private static readonly ACTION_EXPAND_KEYS: Partial<Record<KeyAction, string>> = {
-        [KeyAction.NAV_UP]: 'ArrowUp',
-        [KeyAction.NAV_DOWN]: 'ArrowDown',
-        [KeyAction.NAV_LEFT]: 'ArrowLeft',
-        [KeyAction.NAV_RIGHT]: 'ArrowRight'
-    };
+    public setHandlers(handlers: MapInputHandlers): void {
+        this.handlers = handlers;
+    }
 
     public handleAction(action: KeyAction): boolean {
         switch (action) {
@@ -56,7 +55,7 @@ export class MapInputReceiver implements InputReceiver {
                 return true;
 
             case KeyAction.OPEN_SETTINGS:
-                SettingsMenu.toggle();
+                this.handlers.onOpenSettings?.();
                 return true;
 
             case KeyAction.TOGGLE_SUPPLY_LINES:
@@ -65,7 +64,7 @@ export class MapInputReceiver implements InputReceiver {
                     if (domainState.lastPayload) {
                         mapSurface.render();
                     }
-                    window.dispatchEvent(new Event('settingsUpdated'));
+                    InputRouter.notifyActionsChanged();
                 }
                 return true;
 
@@ -77,7 +76,7 @@ export class MapInputReceiver implements InputReceiver {
             case KeyAction.NAV_DOWN:
             case KeyAction.NAV_LEFT:
             case KeyAction.NAV_RIGHT:
-                return this.handlePanelExpansion(action);
+                return this.handlers.onExpandPanel?.(action) ?? false;
 
             default:
                 return false;
@@ -130,27 +129,6 @@ export class MapInputReceiver implements InputReceiver {
         SoundService.playMapOpen();
         mapSurface.switchWorldspace(wsKeys[nextIdx]);
         return true;
-    }
-
-    private handlePanelExpansion(action: KeyAction): boolean {
-        const expandKey = MapInputReceiver.ACTION_EXPAND_KEYS[action];
-        if (!expandKey) return false;
-
-        const panels = [
-            { panel: QuestList, corner: QuestList.getState().dockCorner },
-            { panel: LocationsList, corner: LocationsList.getState().dockCorner },
-            { panel: SearchPanel, corner: SearchPanel.getState().dockCorner }
-        ];
-
-        for (const { panel, corner } of panels) {
-            const config = getCornerConfig(corner);
-            if (config.expandKey === expandKey) {
-                panel.expand();
-                return true;
-            }
-        }
-
-        return false;
     }
 }
 

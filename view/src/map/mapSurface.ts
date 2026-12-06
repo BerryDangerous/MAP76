@@ -322,6 +322,66 @@ export class MapSurface {
         }
     }
 
+    private syncPlayerSnapshot(player: PlayerData, centerOnWorldChange: boolean): boolean {
+        const isWorldChange =
+            domainState.lastPayload?.player?.worldspace !== undefined &&
+            player.worldspace !== domainState.lastPayload.player.worldspace;
+
+        if (isWorldChange && domainState.lastPayload?.player) {
+            domainState.updatePlayer(player);
+            domainState.setSelectedWorldspace(null);
+            if (centerOnWorldChange) {
+                viewportState.pendingCenterOnPlayer = true;
+            }
+            this.render(true);
+            return true;
+        }
+
+        this.updatePlayer(player);
+        return false;
+    }
+
+    public handleMapOpened(playerData?: PlayerData): void {
+        if (playerData) {
+            this.syncPlayerSnapshot(playerData, appSettings.centerOnPlayerWhenOpened);
+        }
+
+        if (appSettings.centerOnPlayerWhenOpened) {
+            if (domainState.player && domainState.player.active) {
+                this.centerOnWorldCoords(domainState.player.x, domainState.player.y);
+                viewportState.pendingCenterOnPlayer = false;
+            } else {
+                viewportState.pendingCenterOnPlayer = true;
+            }
+        }
+    }
+
+    public handleMapClosed(): void {
+        if (appSettings.centerOnPlayerWhenOpened) {
+            viewportState.pendingCenterOnPlayer = true;
+            domainState.setSelectedWorldspace(null);
+            this.clearSavedViewport(false);
+            if (domainState.lastPayload) {
+                this.render(true);
+            }
+        }
+    }
+
+    public handlePlayerTick(player: PlayerData, isMapOpen: boolean): void {
+        if (isMapOpen) {
+            this.updatePlayer(player);
+            return;
+        }
+
+        if (!appSettings.centerOnPlayerWhenOpened) {
+            return;
+        }
+
+        if (!this.syncPlayerSnapshot(player, true)) {
+            this.centerOnWorldCoords(player.x, player.y);
+        }
+    }
+
     public centerOnCoords(coords: Point2D, targetZoom: number = 2.5): void {
         this.centerOnWorldCoords(coords.x, coords.y, targetZoom);
     }
@@ -441,10 +501,6 @@ export class MapSurface {
             name,
             worldspaceId: this._activeConfig.worldspaceID
         });
-    }
-
-    public setPendingCenterOnPlayer(pending: boolean = true): void {
-        viewportState.pendingCenterOnPlayer = pending;
     }
 
     public triggerCustomMarkerPlacement(): void {

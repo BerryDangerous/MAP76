@@ -1,11 +1,11 @@
 import { MarkerKind, MarkerSelectPayload, EmptyMapClickPayload, ScreenAnchor, Point2D } from '@/types/seams.js';
-import { SettlementData } from '@/types/payloads.js';
+import { F4SEMapPayload, FrameTickPayload, SettlementData } from '@/types/payloads.js';
 import { QuestItem } from '@/types/quests.js';
 import { SearchResult } from '../domain/types.js';
-import { Corner, anchorCardToScreen, anchorCardToCoordinates, anchorCardToPanel } from '../positioning.js';
+import { Corner, getCornerConfig, anchorCardToScreen, anchorCardToCoordinates, anchorCardToPanel } from '../positioning.js';
 
 import { domainState } from '@/core/state/index.js';
-import { FocusOwner, InputRouter } from '@/input/index.js';
+import { FocusOwner, InputRouter, KeyAction } from '@/input/index.js';
 
 import { SoundService } from '@/core/sound.js';
 
@@ -15,6 +15,7 @@ import { QuestCard } from '../cards/QuestCard.js';
 import { QuestList } from '../panels/QuestsPanel.js';
 import { LocationsList, type LocationListItem } from '../panels/LocationsPanel.js';
 import { SearchPanel } from '../panels/SearchPanel.js';
+import { StatsGroup } from '../StatsGroup.js';
 
 export type FastTravelHandler = (formId: number, name: string) => void;
 
@@ -557,6 +558,53 @@ export class OverlayCoordinator {
             pageCoords: payload.screenCoordinates,
             worldspaceId: payload.worldspaceId
         });
+    }
+
+    public expandPanelForDirection(action: KeyAction): boolean {
+        const directionKeys: Partial<Record<KeyAction, string>> = {
+            [KeyAction.NAV_UP]: 'ArrowUp',
+            [KeyAction.NAV_DOWN]: 'ArrowDown',
+            [KeyAction.NAV_LEFT]: 'ArrowLeft',
+            [KeyAction.NAV_RIGHT]: 'ArrowRight'
+        };
+        const expandKey = directionKeys[action];
+        if (!expandKey) return false;
+
+        const panels = [
+            { panel: QuestList, corner: QuestList.getState().dockCorner },
+            { panel: LocationsList, corner: LocationsList.getState().dockCorner },
+            { panel: SearchPanel, corner: SearchPanel.getState().dockCorner }
+        ];
+
+        for (const { panel, corner } of panels) {
+            const config = getCornerConfig(corner);
+            if (config.expandKey === expandKey) {
+                panel.expand();
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public syncPayload(payload: F4SEMapPayload): void {
+        StatsGroup.init(payload.player);
+        QuestList.init();
+        LocationsList.init();
+        QuestCard.init();
+        LocationCard.init();
+        CustomMarkerCard.init();
+        SearchPanel.init();
+    }
+
+    public refreshPanels(): void {
+        QuestList.render?.();
+        LocationsList.render?.();
+        SearchPanel.render?.();
+    }
+
+    public updateStats(tick: FrameTickPayload): void {
+        StatsGroup.update(tick);
     }
 }
 
