@@ -34,6 +34,11 @@ export interface MapPosition {
     y: number;
 }
 
+export interface ImageDimensions {
+    width: number;
+    height: number;
+}
+
 export interface MapConfig {
     version?: number;
     configID?: string;
@@ -45,7 +50,8 @@ export interface MapConfig {
     texturePath: string;
     gutters?: MapGutters;
     cellBounds?: CellBoundsOverride;
-    imageDimensions?: { width: number; height: number };
+    imageDimensions?: ImageDimensions;
+    probedDimensions?: ImageDimensions;
     imageGuttersPixels?: MapGutters;
 }
 

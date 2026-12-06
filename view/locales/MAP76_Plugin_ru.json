@@ -28,7 +28,8 @@
       "compactPanels": "Компактные панели",
       "centerOnPlayerWhenOpened": "Центрировать на игроке при открытии",
       "gamepadMapHoldSeconds": "Удерживать кнопку меню для открытия карты",
-      "hideUnvisitedWorlds": "Скрывать непосещённые миры"
+      "hideUnvisitedWorlds": "Скрывать непосещённые миры",
+      "mapTextureMemoryBudget": "Лимит памяти текстур карты"
     },
     "options": {
       "none": "НЕТ",
@@ -39,7 +40,12 @@
       "hold1s": "1 с",
       "auto": "Авто",
       "always": "Всегда",
-      "off": "Выкл."
+      "off": "Выкл.",
+      "vram512": "512 МБ",
+      "vram768": "768 МБ",
+      "vram1024": "1 ГБ",
+      "vram1536": "1,5 ГБ",
+      "vram2048": "2 ГБ"
     },
     "languageName": "Русский"
   },

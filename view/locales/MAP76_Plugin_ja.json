@@ -28,7 +28,8 @@
       "compactPanels": "コンパクトパネル",
       "centerOnPlayerWhenOpened": "開いたときにプレイヤーを中心に",
       "gamepadMapHoldSeconds": "メニューボタン長押しでマップを開く",
-      "hideUnvisitedWorlds": "未訪問のワールドを非表示"
+      "hideUnvisitedWorlds": "未訪問のワールドを非表示",
+      "mapTextureMemoryBudget": "マップテクスチャのメモリ上限"
     },
     "options": {
       "none": "なし",
@@ -39,7 +40,12 @@
       "hold1s": "1秒",
       "auto": "自動",
       "always": "常に",
-      "off": "オフ"
+      "off": "オフ",
+      "vram512": "512 MB",
+      "vram768": "768 MB",
+      "vram1024": "1 GB",
+      "vram1536": "1.5 GB",
+      "vram2048": "2 GB"
     },
     "languageName": "日本語"
   },

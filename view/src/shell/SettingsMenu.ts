@@ -1,6 +1,13 @@
 import { MapConfig } from '@/types/map.js';
 
-import { appSettings, updateSettings, getDefaultSettings, AppSettings, HideUnvisitedWorldsMode } from '@/core/settings.js';
+import {
+    appSettings,
+    updateSettings,
+    getDefaultSettings,
+    AppSettings,
+    HideUnvisitedWorldsMode,
+    MapTextureMemoryBudgetMB
+} from '@/core/settings.js';
 import { domainState } from '@/core/state/index.js';
 
 import { AssetManager, getMapConfigName, isDefaultMapConfig } from '@/core/assets.js';
@@ -152,6 +159,18 @@ export const SettingsMenu = {
             window.dispatchEvent(new Event('controlsUpdated'));
         });
         registerControl('hideUnvisitedWorlds', t('settings.labels.hideUnvisitedWorlds', { defaultValue: 'Hide Unvisited Worlds' }), 'DISPLAY', hideUnvisitedMulti);
+
+        const vramBudgetOptions: { label: string; value: MapTextureMemoryBudgetMB }[] = [
+            { label: t('settings.options.vram512', { defaultValue: '512 MB' }), value: 512 },
+            { label: t('settings.options.vram768', { defaultValue: '768 MB' }), value: 768 },
+            { label: t('settings.options.vram1024', { defaultValue: '1 GB' }), value: 1024 },
+            { label: t('settings.options.vram1536', { defaultValue: '1.5 GB' }), value: 1536 },
+            { label: t('settings.options.vram2048', { defaultValue: '2 GB' }), value: 2048 }
+        ];
+        const vramBudgetMulti = new MultiChoice(vramBudgetOptions, appSettings.mapTextureMemoryBudgetMB, (val) => {
+            updateSettings({ mapTextureMemoryBudgetMB: val });
+        });
+        registerControl('mapTextureMemoryBudgetMB', t('settings.labels.mapTextureMemoryBudget', { defaultValue: 'Map Texture Memory Limit' }), 'MAPS', vramBudgetMulti);
 
         const writePayloadToggle = new Toggle(appSettings.writePayloadToFile, (val) => { updateSettings({ writePayloadToFile: val }); });
         registerControl('writePayloadToFile', t('settings.labels.writePayloadToFile'), 'DEBUG', writePayloadToggle);
@@ -357,7 +376,7 @@ export const SettingsMenu = {
     },
 
     refreshMapSettings() {
-        this.controls = this.controls.filter(control => control.tab !== 'MAPS');
+        this.controls = this.controls.filter(control => control.tab !== 'MAPS' || !String(control.key).startsWith('map_pref_'));
 
         const worldspaces = domainState.lastPayload?.worldspaces;
         if (!worldspaces) return;

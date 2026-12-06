@@ -2,7 +2,6 @@ import { AssetPayload, MapConfig } from '@/types/map.js';
 
 import { ENGINE_MARKER_TYPES, DEFAULT_BLANK_CONFIG } from '@/core/constants.js';
 import { getCurrentLocale } from '@/core/i18n.js';
-import { appSettings } from '@/core/settings.js';
 
 /**
  * Resolves the localized display name for a map configuration, falling back
@@ -75,7 +74,6 @@ export function isDefaultMapConfig(config: MapConfig): boolean {
 export const AssetManager = {
     mapConfigs: {} as Record<string, MapConfig>,
     assetCache: {} as Record<string, string>,
-    imageCache: new Map<string, HTMLImageElement>(),
 
     init(payload: AssetPayload) {
         this.mapConfigs = {};
@@ -102,84 +100,6 @@ export const AssetManager = {
 
         this.assetCache = payload.assetCache || {};
         console.log(`[AssetManager] Loaded ${Object.keys(this.mapConfigs).length} map configs and ${Object.keys(this.assetCache).length} cached assets.`);
-        
-        this.preloadDiscoveredWorldspaces();
-    },
-
-    hasPreloaded: false,
-
-    createMapLayer(layerId: string, textureData: { type: 'svg' | 'url', content: string }, config: MapConfig, isFallback: boolean = false): HTMLElement {
-        let el: HTMLElement;
-        if (textureData.type === 'svg') {
-            el = document.createElement('div');
-            el.innerHTML = textureData.content;
-            const svgElement = el.querySelector('svg');
-            if (svgElement) svgElement.id = 'map-bg';
-        } else {
-            const img = document.createElement('img');
-            img.decoding = 'async';
-            img.draggable = false;
-            img.src = config.texturePath;
-            if (typeof img.decode === 'function') {
-                img.decode().catch(() => {});
-            }
-            el = img;
-        }
-        
-        el.id = layerId;
-        el.className = 'map-bg-layer';
-        
-        if (isFallback) {
-            el.classList.add('active');
-        }
-        
-        return el;
-    },
-
-    preloadDiscoveredWorldspaces() {
-        if (this.hasPreloaded) return;
-        this.hasPreloaded = true;
-        
-        console.log('[AssetManager] Preloading discovered worldspaces into DOM...');
-        const container = document.getElementById('map-bg-container');
-        if (!container) return;
-        
-        const discoveredEditorIDs = new Set<string>();
-        for (const config of Object.values(this.mapConfigs)) {
-            if (config.worldspaceEditorID) {
-                discoveredEditorIDs.add(config.worldspaceEditorID);
-            }
-        }
-
-        const configsToLoad: MapConfig[] = [DEFAULT_BLANK_CONFIG];
-
-        for (const editorID of discoveredEditorIDs) {
-            const preferredConfigID = appSettings.preferredMapConfigs[editorID];
-            let config = preferredConfigID ? this.getMapConfig(preferredConfigID) : this.getDefaultMapConfigForWorldspace(editorID);
-            if (config === DEFAULT_BLANK_CONFIG) config = this.getDefaultMapConfigForWorldspace(editorID);
-            configsToLoad.push(config);
-        }
-        
-        let rasterPreloadIndex = 0;
-        for (const config of configsToLoad) {
-            const textureData = this.getMapTextureData(config.texturePath);
-            const layerId = `map-layer-${config.texturePath.replace(/[^a-zA-Z0-9]/g, '_')}`;
-            
-            if (!document.getElementById(layerId)) {
-                if (textureData.type === 'svg') {
-                    const layer = this.createMapLayer(layerId, textureData, config, false);
-                    container.appendChild(layer);
-                } else {
-                    const delayMs = rasterPreloadIndex++ * 250;
-                    setTimeout(() => {
-                        if (!document.getElementById(layerId)) {
-                            const layer = this.createMapLayer(layerId, textureData, config, false);
-                            container.appendChild(layer);
-                        }
-                    }, delayMs);
-                }
-            }
-        }
     },
 
     getMapConfig(configID: string): MapConfig {

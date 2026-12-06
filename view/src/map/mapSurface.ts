@@ -6,7 +6,7 @@ import { DEFAULT_BLANK_CONFIG, DEFAULT_MAP_GUTTERS, FAR_HARBOR_MAP_GUTTERS, NUKA
 import { TypedEventEmitter } from '@/core/events.js';
 import { appSettings } from '@/core/settings.js';
 import { domainState } from '@/core/state/index.js';
-import { getWorldspaceEditorID, isSameWorldspace } from '@/core/state/worldspaces.js';
+import { getWorldspaceEditorID, getSwitchableWorldspaceIds, isSameWorldspace } from '@/core/state/worldspaces.js';
 
 import { AssetManager, getMapConfigName, isDefaultMapConfig } from '@/core/assets.js';
 import { SoundService } from '@/core/sound.js';
@@ -15,6 +15,7 @@ import { screenToGameCoords, gameToMapCoords } from '@/map/coordinates.js';
 import { resolveGatewayTarget } from '@/map/gateways.js';
 import { viewportState } from '@/map/viewportState.js';
 import { MapViewport } from '@/map/viewport.js';
+import { mapLayerManager } from '@/map/mapLayerManager.js';
 import { MarkerInteractionManager, activeHoveredMarker } from '@/map/interactions.js';
 import {
     renderPlayer,
@@ -161,6 +162,7 @@ export class MapSurface {
                 mapName: getMapConfigName(preferred) || worldspaceEditorID,
                 gutters: finalGutters,
                 imageDimensions: preferred.imageDimensions,
+                probedDimensions: preferred.probedDimensions,
                 imageGuttersPixels: preferred.imageGuttersPixels
             };
         } else {
@@ -177,31 +179,24 @@ export class MapSurface {
         return config;
     }
 
+    private getSwitchableResolvedConfigs(): MapConfig[] {
+        const wsIds = getSwitchableWorldspaceIds();
+        return wsIds.map((id) => this.getResolvedConfig(id, getWorldspaceEditorID(id)));
+    }
+
+    public syncLayerResidency(): void {
+        if (!this._isInitialized) return;
+        const switchableConfigs = domainState.worldspaces.size > 0 ? this.getSwitchableResolvedConfigs() : [];
+        mapLayerManager.syncResidency(this._activeConfig, switchableConfigs);
+    }
+
     public updateWorldspaceConfig(worldspaceID: number, worldspaceEditorID?: string): void {
         const config = this.getResolvedConfig(worldspaceID, worldspaceEditorID);
         this._activeConfig = config;
 
         if (this._isInitialized) {
-            const container = document.getElementById('map-bg-container');
-            if (container) {
-                const texturePath = config.texturePath;
-                const textureData = AssetManager.getMapTextureData(texturePath);
-                
-                Array.from(container.children).forEach((child: Element) => {
-                    child.classList.remove('active');
-                });
-
-                const layerId = `map-layer-${texturePath.replace(/[^a-zA-Z0-9]/g, '_')}`;
-                let activeLayer = document.getElementById(layerId);
-
-                if (activeLayer) {
-                    activeLayer.classList.add('active');
-                } else {
-                    console.warn(`[Map] Expected layer ${layerId} was not preloaded into DOM. Fallback triggered.`);
-                    const layer = AssetManager.createMapLayer(layerId, textureData, config, true);
-                    container.appendChild(layer);
-                }
-            }
+            const switchableConfigs = domainState.worldspaces.size > 0 ? this.getSwitchableResolvedConfigs() : undefined;
+            mapLayerManager.activateConfig(config, switchableConfigs);
         }
     }
 

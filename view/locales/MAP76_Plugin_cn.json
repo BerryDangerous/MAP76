@@ -28,7 +28,8 @@
       "compactPanels": "紧凑面板",
       "centerOnPlayerWhenOpened": "打开时以玩家为中心",
       "gamepadMapHoldSeconds": "长按菜单键打开地图",
-      "hideUnvisitedWorlds": "隐藏未访问的世界"
+      "hideUnvisitedWorlds": "隐藏未访问的世界",
+      "mapTextureMemoryBudget": "地图纹理内存上限"
     },
     "options": {
       "none": "无",
@@ -39,7 +40,12 @@
       "hold1s": "1秒",
       "auto": "自动",
       "always": "始终",
-      "off": "关闭"
+      "off": "关闭",
+      "vram512": "512 MB",
+      "vram768": "768 MB",
+      "vram1024": "1 GB",
+      "vram1536": "1.5 GB",
+      "vram2048": "2 GB"
     },
     "languageName": "简体中文"
   },

@@ -2,6 +2,7 @@
 #include "UI/Payload.h"
 #include "UI/PayloadDTO.h"
 #include "UI/IconOverrides.h"
+#include "UI/ImageDimensions.h"
 #include "Engine/FavoritesManager.h"
 #include "Engine/VisitedWorldsManager.h"
 #include "Engine/MapData.h"
@@ -306,6 +307,7 @@ namespace MAP76::UI::Payload
             nlohmann::json assetCache = nlohmann::json::object();
 
             std::filesystem::path assetsDir = "Data/PrismaUI_F4/views/MAP76/assets";
+            std::filesystem::path viewRoot = assetsDir.parent_path();
             
             if (std::filesystem::exists(assetsDir) && std::filesystem::is_directory(assetsDir))
             {
@@ -330,6 +332,16 @@ namespace MAP76::UI::Payload
                                             if (key != "version" && val.is_object()) {
                                                 if (!fileVersion.is_null() && !val.contains("version")) {
                                                     val["version"] = fileVersion;
+                                                }
+                                                if (val.contains("texturePath") && val["texturePath"].is_string()) {
+                                                    if (auto assetPath = ResolveSafeViewAssetPath(viewRoot, val["texturePath"].get<std::string>())) {
+                                                        if (auto dims = ProbeImageDimensions(*assetPath)) {
+                                                            val["probedDimensions"] = nlohmann::json{
+                                                                {"width", dims->width},
+                                                                {"height", dims->height}
+                                                            };
+                                                        }
+                                                    }
                                                 }
                                                 mapConfigs[key] = val;
                                             }

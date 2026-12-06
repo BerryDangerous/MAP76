@@ -52,6 +52,8 @@ export class AppShell {
             this.snapSelectedWorldspaceIfHidden();
             if (domainState.lastPayload) {
                 mapSurface.render();
+            } else {
+                mapSurface.syncLayerResidency();
             }
             overlayCoordinator.refreshPanels();
         });

@@ -28,7 +28,8 @@
       "compactPanels": "Pannelli Compatti",
       "centerOnPlayerWhenOpened": "Centra sul giocatore all'apertura",
       "gamepadMapHoldSeconds": "Tieni premuto Menu per aprire la mappa",
-      "hideUnvisitedWorlds": "Nascondi mondi non visitati"
+      "hideUnvisitedWorlds": "Nascondi mondi non visitati",
+      "mapTextureMemoryBudget": "Limite memoria texture della mappa"
     },
     "options": {
       "none": "NESSUNO",
@@ -39,7 +40,12 @@
       "hold1s": "1 s",
       "auto": "Automatico",
       "always": "Sempre",
-      "off": "Disattivato"
+      "off": "Disattivato",
+      "vram512": "512 MB",
+      "vram768": "768 MB",
+      "vram1024": "1 GB",
+      "vram1536": "1,5 GB",
+      "vram2048": "2 GB"
     },
     "languageName": "Italiano"
   },

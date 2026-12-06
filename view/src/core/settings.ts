@@ -1,4 +1,15 @@
 export type HideUnvisitedWorldsMode = 'auto' | 'always' | 'never';
+export type MapTextureMemoryBudgetMB = 512 | 768 | 1024 | 1536 | 2048;
+
+const VALID_MEMORY_BUDGETS_MB: readonly MapTextureMemoryBudgetMB[] = [512, 768, 1024, 1536, 2048];
+
+/** Clamps or falls back an arbitrary settings value to a supported VRAM budget tier in MB. */
+export function normalizeMapTextureMemoryBudgetMB(value: unknown): MapTextureMemoryBudgetMB {
+    if (typeof value === 'number' && (VALID_MEMORY_BUDGETS_MB as readonly number[]).includes(value)) {
+        return value as MapTextureMemoryBudgetMB;
+    }
+    return 512;
+}
 
 export interface AppSettings {
     uiScale: number;
@@ -16,6 +27,7 @@ export interface AppSettings {
     requirePipboyToOpenMap: boolean;
     allowGpuRendering: boolean;
     hideUnvisitedWorlds: HideUnvisitedWorldsMode;
+    mapTextureMemoryBudgetMB: MapTextureMemoryBudgetMB;
     writePayloadToFile: boolean;
     showWorkshopInfoLog: boolean;
     gamepadPanSensitivity: number;
@@ -41,6 +53,7 @@ export const defaultSettings: AppSettings = {
     requirePipboyToOpenMap: true,
     allowGpuRendering: false,
     hideUnvisitedWorlds: 'auto',
+    mapTextureMemoryBudgetMB: 512,
     writePayloadToFile: false,
     showWorkshopInfoLog: false,
     gamepadPanSensitivity: 0.5,
@@ -92,6 +105,7 @@ function applySettings() {
         if (!jsonString) return;
         const parsed = JSON.parse(jsonString);
         Object.assign(appSettings, defaultSettings, parsed);
+        appSettings.mapTextureMemoryBudgetMB = normalizeMapTextureMemoryBudgetMB(appSettings.mapTextureMemoryBudgetMB);
         applySettings();
     } catch (e) {
         console.error("Failed to parse settings JSON from C++", e);
