@@ -1,6 +1,5 @@
 import { FastTravelStatus, PlayerData } from '@/types/map.js';
-import { F4SEMapPayload, FastTravelCheckPayload, FastTravelFailPayload, SettlementData } from '@/types/payloads.js';
-import { MarkerKind } from '@/types/seams.js';
+import { F4SEMapPayload, SettlementData } from '@/types/payloads.js';
 
 import { initializeF4SEBindings, EngineBridge } from '@/core/bridge.js';
 import { appSettings, requestSettings } from '@/core/settings.js';
@@ -75,10 +74,9 @@ function wireMapEventsToCards(surface: MapSurface) {
         EngineBridge.checkFastTravelConditions(payload.formId);
     });
 
-    window.addEventListener('FastTravelCheckResult', (e: Event) => {
+    EngineBridge.events.on('fastTravelCheckResult', (detail) => {
         if (!pendingFastTravel) return;
-        const detail = (e as CustomEvent<FastTravelCheckPayload>).detail;
-        
+
         if (detail.status === FastTravelStatus.SUCCESS) {
             const { formId, name } = pendingFastTravel;
             showFastTravelConfirmationModal(name, () => {
@@ -92,8 +90,7 @@ function wireMapEventsToCards(surface: MapSurface) {
         pendingFastTravel = null;
     });
 
-    window.addEventListener('FastTravelFailed', (e: Event) => {
-        const detail = (e as CustomEvent<FastTravelFailPayload>).detail;
+    EngineBridge.events.on('fastTravelFailed', (detail) => {
         showFastTravelErrorModal(detail.status);
     });
 }
@@ -157,10 +154,6 @@ export function setInitialWorldspace(worldspaceId: number, editorId: string): vo
     mapSurface.updateWorldspaceConfig(worldspaceId, editorId);
 }
 
-(window as any).onMapOpened = onMapOpened;
-(window as any).onMapClosed = onMapClosed;
-(window as any).setInitialWorldspace = setInitialWorldspace;
-
 export function resetUIState(): void {
     mapSurface.setSupplyLinesActive(false);
     overlayCoordinator.dismissAll();
@@ -168,14 +161,17 @@ export function resetUIState(): void {
     SettingsMenu.forceClose();
 }
 
-(window as any).resetUIState = resetUIState;
-
 function snapSelectedWorldspaceIfHidden(): void {
     if (!domainState.lastPayload || domainState.selectedWorldspaceID === null) return;
     if (!getSwitchableWorldspaceIds().includes(domainState.selectedWorldspaceID)) {
         domainState.setSelectedWorldspace(null);
     }
 }
+
+EngineBridge.events.on('mapOpened', (playerData) => onMapOpened(playerData));
+EngineBridge.events.on('mapClosed', () => onMapClosed());
+EngineBridge.events.on('initialWorldspace', ({ worldspaceId, editorId }) => setInitialWorldspace(worldspaceId, editorId));
+EngineBridge.events.on('resetUIState', () => resetUIState());
 
 initializeF4SEBindings(async (payload: F4SEMapPayload) => {
     requestSettings();
@@ -192,33 +188,30 @@ initializeF4SEBindings(async (payload: F4SEMapPayload) => {
     ButtonHintBar.render(InputRouter.getFocus());
 });
 
-window.addEventListener('FrameTick', (e: Event) => {
-    const customEvent = e as CustomEvent;
-    if (customEvent.detail) {
-        if (!mapClosedFlag) {
-            StatsGroup.update(customEvent.detail);
-            StatusBar.updateTime(customEvent.detail);
-        }
-        if (customEvent.detail.player) {
-            const player = customEvent.detail.player;
-            if (mapClosedFlag) {
-                if (!appSettings.centerOnPlayerWhenOpened) {
-                    return;
-                }
-                const isWorldChange = domainState.lastPayload?.player?.worldspace !== undefined &&
-                                      player.worldspace !== domainState.lastPayload.player.worldspace;
-                if (isWorldChange && domainState.lastPayload && domainState.lastPayload.player) {
-                    domainState.updatePlayer(player);
-                    domainState.setSelectedWorldspace(null);
-                    mapSurface.setPendingCenterOnPlayer(true);
-                    mapSurface.render(true);
-                } else {
-                    mapSurface.updatePlayer(player);
-                    mapSurface.centerOnWorldCoords(player.x, player.y);
-                }
+EngineBridge.events.on('frameTick', (tick) => {
+    if (!mapClosedFlag) {
+        StatsGroup.update(tick);
+        StatusBar.updateTime(tick);
+    }
+    if (tick.player) {
+        const player = tick.player;
+        if (mapClosedFlag) {
+            if (!appSettings.centerOnPlayerWhenOpened) {
+                return;
+            }
+            const isWorldChange = domainState.lastPayload?.player?.worldspace !== undefined &&
+                                  player.worldspace !== domainState.lastPayload.player.worldspace;
+            if (isWorldChange && domainState.lastPayload && domainState.lastPayload.player) {
+                domainState.updatePlayer(player);
+                domainState.setSelectedWorldspace(null);
+                mapSurface.setPendingCenterOnPlayer(true);
+                mapSurface.render(true);
             } else {
                 mapSurface.updatePlayer(player);
+                mapSurface.centerOnWorldCoords(player.x, player.y);
             }
+        } else {
+            mapSurface.updatePlayer(player);
         }
     }
 });

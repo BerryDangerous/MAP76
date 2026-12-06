@@ -9,6 +9,9 @@
  * or cyclical dependencies.
  */
 
+import { PlayerData } from './map.js';
+import { FastTravelCheckPayload, FastTravelFailPayload, FrameTickPayload } from './payloads.js';
+
 
 /**
  * Immutable bounding rectangle in screen pixel space (CSS pixels).
@@ -168,6 +171,24 @@ export interface MapEvents {
     readonly viewportChange: ViewportTransformPayload;
     readonly worldspaceChange: WorldspaceChangePayload;
     readonly panStart: void;
+}
+
+export interface InitialWorldspacePayload {
+    readonly worldspaceId: number;
+    readonly editorId: string;
+}
+
+/**
+ * Seam event contract defining engine-pushed runtime events emitted by EngineBridge.
+ */
+export interface BridgeEvents {
+    readonly mapOpened: PlayerData | undefined;
+    readonly mapClosed: void;
+    readonly initialWorldspace: InitialWorldspacePayload;
+    readonly resetUIState: void;
+    readonly frameTick: FrameTickPayload;
+    readonly fastTravelCheckResult: FastTravelCheckPayload;
+    readonly fastTravelFailed: FastTravelFailPayload;
 }
 
 /**

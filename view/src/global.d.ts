@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-import { MapConfig } from '@/types/map.js';
+import { MapConfig, PlayerData } from '@/types/map.js';
 
 export { };
 
@@ -29,6 +29,11 @@ declare global {
         onFastTravelCheckResult?: (jsonString: string) => void;
         onFrameTick?: (jsonString: string) => void;
         onVaultBoyLoaded?: (jsonString: string) => void;
+
+        onMapOpened?: (playerData?: PlayerData) => void;
+        onMapClosed?: () => void;
+        setInitialWorldspace?: (worldspaceId: number, editorId: string) => void;
+        resetUIState?: () => void;
 
         loadMarkers?: (jsonString: string) => void;
         __loadMarkersRegister?: (jsonString: string) => void;

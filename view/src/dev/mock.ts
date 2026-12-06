@@ -1,6 +1,8 @@
 import { FastTravelStatus } from '@/types/map.js';
 import { FrameTickPayload } from '@/types/payloads.js';
 
+import { EngineBridge } from '@/core/bridge.js';
+
 import { mockPayload, mockAssetPayload } from '@/dev/mockData.js';
 import enStrings from '../../locales/MAP76_Plugin_en.json';
 
@@ -266,7 +268,7 @@ export function initMockData(): void {
         if (window.onFrameTick) {
             window.onFrameTick(JSON.stringify(tickPayload));
         } else {
-            window.dispatchEvent(new CustomEvent('FrameTick', { detail: tickPayload }));
+            EngineBridge.events.emit('frameTick', tickPayload);
         }
     }, 1000);
 

@@ -1,10 +1,15 @@
-import { F4SEMapPayload, FastTravelCheckPayload, FastTravelFailPayload } from '@/types/payloads.js';
+import { PlayerData } from '@/types/map.js';
+import { F4SEMapPayload, FastTravelCheckPayload, FastTravelFailPayload, FrameTickPayload } from '@/types/payloads.js';
+import { BridgeEvents } from '@/types/seams.js';
 
+import { TypedEventEmitter } from '@/core/events.js';
 import { initI18n } from '@/core/i18n.js';
 import { AssetManager } from '@/core/assets.js';
 import { preloadVaultBoyAnimation, registerVaultBoyAnimation } from '@/core/vaultBoy.js';
 
 export const EngineBridge = {
+    events: new TypedEventEmitter<BridgeEvents>(),
+
     closeMap() {
         if (typeof window.requestClose === 'function') {
             window.requestClose();
@@ -166,10 +171,26 @@ export function initializeF4SEBindings(onDataReceived: (payload: F4SEMapPayload)
         }
     });
 
+    window.onMapOpened = (playerData?: PlayerData) => {
+        EngineBridge.events.emit('mapOpened', playerData);
+    };
+
+    window.onMapClosed = () => {
+        EngineBridge.events.emit('mapClosed', undefined);
+    };
+
+    window.setInitialWorldspace = (worldspaceId: number, editorId: string) => {
+        EngineBridge.events.emit('initialWorldspace', { worldspaceId, editorId });
+    };
+
+    window.resetUIState = () => {
+        EngineBridge.events.emit('resetUIState', undefined);
+    };
+
     window.onFastTravelFailed = (jsonString: string) => {
         try {
             const data: FastTravelFailPayload = JSON.parse(jsonString);
-            window.dispatchEvent(new CustomEvent('FastTravelFailed', { detail: data }));
+            EngineBridge.events.emit('fastTravelFailed', data);
         } catch (err) {
             console.error("[Bridge] Failed to parse onFastTravelFailed payload", err);
         }
@@ -178,7 +199,7 @@ export function initializeF4SEBindings(onDataReceived: (payload: F4SEMapPayload)
     window.onFastTravelCheckResult = (jsonString: string) => {
         try {
             const data: FastTravelCheckPayload = JSON.parse(jsonString);
-            window.dispatchEvent(new CustomEvent('FastTravelCheckResult', { detail: data }));
+            EngineBridge.events.emit('fastTravelCheckResult', data);
         } catch (err) {
             console.error("[Bridge] Failed to parse onFastTravelCheckResult payload", err);
         }
@@ -186,8 +207,8 @@ export function initializeF4SEBindings(onDataReceived: (payload: F4SEMapPayload)
 
     window.onFrameTick = (jsonString: string) => {
         try {
-            const data = JSON.parse(jsonString);
-            window.dispatchEvent(new CustomEvent('FrameTick', { detail: data }));
+            const data: FrameTickPayload = JSON.parse(jsonString);
+            EngineBridge.events.emit('frameTick', data);
         } catch (err) {
             console.error("[Bridge] Failed to parse onFrameTick payload", err);
         }
