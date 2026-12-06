@@ -5,8 +5,10 @@ import { appSettings, normalizeMapTextureMemoryBudgetMB } from '@/core/settings.
 import { AssetManager } from '@/core/assets.js';
 
 const DEFAULT_UNKNOWN_RASTER_BYTES = 4096 * 4096 * 4;
+const MAX_PREVIEW_DIMENSION = 2048;
 const PRELOAD_DEBOUNCE_MS = 200;
 const RASTER_STAGGER_MS = 250;
+const PREVIEW_STAGGER_MS = 100;
 const MIB_BYTES = 1024 * 1024;
 
 interface MountedLayerEntry {
@@ -20,8 +22,18 @@ interface MountedLayerEntry {
     lastUsedAt: number;
 }
 
+interface MountedPreviewEntry {
+    previewPath: string;
+    layerId: string;
+    element: HTMLImageElement;
+}
+
 function getLayerId(texturePath: string): string {
     return `map-layer-${texturePath.replace(/[^a-zA-Z0-9]/g, '_')}`;
+}
+
+function getPreviewLayerId(previewPath: string): string {
+    return `map-preview-${previewPath.replace(/[^a-zA-Z0-9]/g, '_')}`;
 }
 
 function estimateRasterBytes(config: MapConfig, img?: HTMLImageElement): { bytes: number; authoritative: boolean } {
@@ -49,12 +61,15 @@ function estimateRasterBytes(config: MapConfig, img?: HTMLImageElement): { bytes
  */
 export class MapLayerManager {
     private mountedLayers = new Map<string, MountedLayerEntry>();
+    private mountedPreviews = new Map<string, MountedPreviewEntry>();
+    private rejectedPreviews = new Set<string>();
     private activeTexturePath: string | null = null;
     private activeConfig: MapConfig | null = null;
     private switchableConfigs: MapConfig[] = [];
     private lruClock = 0;
     private preloadDebounceTimer: number | null = null;
     private staggerTimers: number[] = [];
+    private previewStaggerTimers: number[] = [];
 
     public getBudgetBytes(): number {
         return normalizeMapTextureMemoryBudgetMB(appSettings.mapTextureMemoryBudgetMB) * MIB_BYTES;
@@ -97,9 +112,16 @@ export class MapLayerManager {
         }
 
         entry.lastUsedAt = ++this.lruClock;
-        this.setActiveElement(container, entry.element);
+        if (entry.decoded || !this.isValidPreviewConfig(config)) {
+            this.setActiveElement(container, entry.element);
+        } else {
+            const previewEntry = this.mountPreviewLayer(container, config.previewTexturePath!);
+            this.setActiveElement(container, previewEntry.element);
+        }
+
         this.enforceBudget(this.buildProtectedNeighborSet(config.texturePath));
         this.scheduleNeighborPreload();
+        this.schedulePreviewPreload();
     }
 
     public syncResidency(activeConfig: MapConfig, switchableConfigs: MapConfig[]): void {
@@ -110,6 +132,7 @@ export class MapLayerManager {
         this.pruneUnusedLayers();
         this.enforceBudget(this.buildProtectedNeighborSet(activeConfig.texturePath));
         this.scheduleNeighborPreload();
+        this.schedulePreviewPreload();
     }
 
     private removeInitialPlaceholder(container: HTMLElement): void {
@@ -194,6 +217,12 @@ export class MapLayerManager {
                 entry.hasAuthoritativeDimensions = true;
                 this.enforceBudget(this.buildProtectedNeighborSet(this.activeTexturePath));
             }
+            if (this.activeTexturePath === config.texturePath && !entry.element.classList.contains('active')) {
+                const liveContainer = document.getElementById('map-bg-container');
+                if (liveContainer) {
+                    this.setActiveElement(liveContainer, entry.element);
+                }
+            }
         };
 
         img.onload = markReady;
@@ -214,6 +243,137 @@ export class MapLayerManager {
         return entry;
     }
 
+    private isValidPreviewConfig(config: MapConfig): boolean {
+        const previewPath = config.previewTexturePath;
+        if (!previewPath || previewPath === config.texturePath) return false;
+        if (this.rejectedPreviews.has(previewPath)) return false;
+
+        const textureData = AssetManager.getMapTextureData(previewPath);
+        if (textureData.type === 'svg') return false;
+
+        const dims = config.probedPreviewDimensions;
+        if (dims && (dims.width > MAX_PREVIEW_DIMENSION || dims.height > MAX_PREVIEW_DIMENSION)) {
+            console.warn(`[MapLayerManager] Ignoring oversized preview ${previewPath} (${dims.width}x${dims.height})`);
+            this.rejectedPreviews.add(previewPath);
+            return false;
+        }
+        return true;
+    }
+
+    private mountPreviewLayer(container: HTMLElement, previewPath: string): MountedPreviewEntry {
+        const existing = this.mountedPreviews.get(previewPath);
+        if (existing) return existing;
+
+        const layerId = getPreviewLayerId(previewPath);
+        const existingDom = document.getElementById(layerId);
+        if (existingDom) {
+            if (existingDom instanceof HTMLImageElement) {
+                existingDom.src = '';
+            }
+            existingDom.remove();
+        }
+
+        const textureData = AssetManager.getMapTextureData(previewPath);
+        const img = document.createElement('img');
+        img.id = layerId;
+        img.className = 'map-bg-layer map-preview-layer';
+        img.decoding = 'async';
+        img.draggable = false;
+
+        const entry: MountedPreviewEntry = {
+            previewPath,
+            layerId,
+            element: img
+        };
+
+        const validateLoadedPreview = () => {
+            if (this.mountedPreviews.get(previewPath) !== entry) return;
+            if (img.naturalWidth > MAX_PREVIEW_DIMENSION || img.naturalHeight > MAX_PREVIEW_DIMENSION) {
+                console.warn(
+                    `[MapLayerManager] Evicting oversized preview ${previewPath} (${img.naturalWidth}x${img.naturalHeight})`
+                );
+                this.rejectedPreviews.add(previewPath);
+                const wasActive = img.classList.contains('active');
+                this.evictPreviewLayer(previewPath);
+                if (wasActive && this.activeTexturePath) {
+                    const activeEntry = this.mountedLayers.get(this.activeTexturePath);
+                    const liveContainer = document.getElementById('map-bg-container');
+                    if (activeEntry && liveContainer) {
+                        this.setActiveElement(liveContainer, activeEntry.element);
+                    }
+                }
+            }
+        };
+
+        img.onload = validateLoadedPreview;
+        img.onerror = () => {
+            img.onload = null;
+            img.onerror = null;
+            const wasActive = img.classList.contains('active');
+            this.evictPreviewLayer(previewPath);
+            if (wasActive && this.activeTexturePath) {
+                const activeEntry = this.mountedLayers.get(this.activeTexturePath);
+                const liveContainer = document.getElementById('map-bg-container');
+                if (activeEntry && liveContainer) {
+                    this.setActiveElement(liveContainer, activeEntry.element);
+                }
+            }
+        };
+        img.src = textureData.content;
+
+        if (typeof img.decode === 'function') {
+            img.decode().then(validateLoadedPreview).catch(() => {});
+        } else if (img.complete && img.naturalWidth > 0) {
+            validateLoadedPreview();
+        }
+
+        container.appendChild(img);
+        this.mountedPreviews.set(previewPath, entry);
+        return entry;
+    }
+
+    private evictPreviewLayer(previewPath: string): void {
+        const entry = this.mountedPreviews.get(previewPath);
+        if (!entry) return;
+
+        this.mountedPreviews.delete(previewPath);
+        entry.element.onload = null;
+        entry.element.onerror = null;
+        entry.element.src = '';
+        entry.element.remove();
+    }
+
+    private clearPreviewTimers(): void {
+        for (const timer of this.previewStaggerTimers) {
+            window.clearTimeout(timer);
+        }
+        this.previewStaggerTimers = [];
+    }
+
+    private schedulePreviewPreload(): void {
+        this.clearPreviewTimers();
+        if (this.switchableConfigs.length === 0) return;
+
+        let staggerIndex = 0;
+        const seen = new Set<string>();
+
+        for (const cfg of this.switchableConfigs) {
+            if (!this.isValidPreviewConfig(cfg)) continue;
+            const previewPath = cfg.previewTexturePath!;
+            if (seen.has(previewPath) || this.mountedPreviews.has(previewPath)) continue;
+            seen.add(previewPath);
+
+            const delayMs = staggerIndex++ * PREVIEW_STAGGER_MS;
+            const timer = window.setTimeout(() => {
+                const liveContainer = document.getElementById('map-bg-container');
+                if (!liveContainer || this.mountedPreviews.has(previewPath)) return;
+                if (!this.switchableConfigs.some((c) => c.previewTexturePath === previewPath)) return;
+                this.mountPreviewLayer(liveContainer, previewPath);
+            }, delayMs);
+            this.previewStaggerTimers.push(timer);
+        }
+    }
+
     private evictLayer(texturePath: string): void {
         const entry = this.mountedLayers.get(texturePath);
         if (!entry) return;
@@ -231,16 +391,28 @@ export class MapLayerManager {
         if (this.switchableConfigs.length === 0) return;
 
         const allowed = new Set<string>();
+        const allowedPreviews = new Set<string>();
         if (this.activeTexturePath) {
             allowed.add(this.activeTexturePath);
         }
+        if (this.activeConfig?.previewTexturePath) {
+            allowedPreviews.add(this.activeConfig.previewTexturePath);
+        }
         for (const cfg of this.switchableConfigs) {
             allowed.add(cfg.texturePath);
+            if (cfg.previewTexturePath) {
+                allowedPreviews.add(cfg.previewTexturePath);
+            }
         }
 
         for (const texturePath of Array.from(this.mountedLayers.keys())) {
             if (!allowed.has(texturePath)) {
                 this.evictLayer(texturePath);
+            }
+        }
+        for (const previewPath of Array.from(this.mountedPreviews.keys())) {
+            if (!allowedPreviews.has(previewPath)) {
+                this.evictPreviewLayer(previewPath);
             }
         }
     }

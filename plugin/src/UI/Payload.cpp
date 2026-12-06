@@ -343,6 +343,16 @@ namespace MAP76::UI::Payload
                                                         }
                                                     }
                                                 }
+                                                if (val.contains("previewTexturePath") && val["previewTexturePath"].is_string()) {
+                                                    if (auto previewPath = ResolveSafeViewAssetPath(viewRoot, val["previewTexturePath"].get<std::string>())) {
+                                                        if (auto dims = ProbeImageDimensions(*previewPath)) {
+                                                            val["probedPreviewDimensions"] = nlohmann::json{
+                                                                {"width", dims->width},
+                                                                {"height", dims->height}
+                                                            };
+                                                        }
+                                                    }
+                                                }
                                                 mapConfigs[key] = val;
                                             }
                                         }

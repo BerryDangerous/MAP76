@@ -412,12 +412,16 @@ function createMarkerContainer(type: MarkerType, displayName: string, pos: MapPo
 }
 
 export function calculateFinalGutters(config: MapConfig): MapGutters {
-    if (config.imageGuttersPixels && config.imageDimensions && config.imageDimensions.width > 0 && config.imageDimensions.height > 0) {
+    const dims = (config.imageDimensions && config.imageDimensions.width > 0 && config.imageDimensions.height > 0)
+        ? config.imageDimensions
+        : config.probedDimensions;
+
+    if (config.imageGuttersPixels && dims && dims.width > 0 && dims.height > 0) {
         return {
-            left: config.imageGuttersPixels.left / config.imageDimensions.width,
-            right: config.imageGuttersPixels.right / config.imageDimensions.width,
-            top: config.imageGuttersPixels.top / config.imageDimensions.height,
-            bottom: config.imageGuttersPixels.bottom / config.imageDimensions.height
+            left: config.imageGuttersPixels.left / dims.width,
+            right: config.imageGuttersPixels.right / dims.width,
+            top: config.imageGuttersPixels.top / dims.height,
+            bottom: config.imageGuttersPixels.bottom / dims.height
         };
     }
     

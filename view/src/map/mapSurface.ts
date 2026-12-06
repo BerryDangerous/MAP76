@@ -2,7 +2,13 @@ import { Point2D, MapEvents, ScreenAnchor, MarkerKind } from '@/types/seams.js';
 import { GameBounds, MapConfig, PlayerData } from '@/types/map.js';
 import { F4SEMapPayload, SettlementData } from '@/types/payloads.js';
 
-import { DEFAULT_BLANK_CONFIG, DEFAULT_MAP_GUTTERS, FAR_HARBOR_MAP_GUTTERS, NUKA_WORLD_MAP_GUTTERS } from '@/core/constants.js';
+import {
+    DEFAULT_BLANK_CONFIG,
+    DEFAULT_MAP_GUTTERS,
+    FAR_HARBOR_MAP_GUTTERS,
+    MAP_CONFIG_VERSION,
+    NUKA_WORLD_MAP_GUTTERS
+} from '@/core/constants.js';
 import { TypedEventEmitter } from '@/core/events.js';
 import { appSettings } from '@/core/settings.js';
 import { domainState } from '@/core/state/index.js';
@@ -66,7 +72,7 @@ export class MapSurface {
     constructor(events?: TypedEventEmitter<MapEvents>) {
         this.events = events ?? new TypedEventEmitter<MapEvents>();
         this._activeConfig = {
-            version: 1,
+            version: MAP_CONFIG_VERSION,
             mapName: "Commonwealth",
             worldspaceID: 60,
             texturePath: "assets/maps/commonwealth/default.png",
@@ -161,8 +167,10 @@ export class MapSurface {
                 worldspaceID,
                 mapName: getMapConfigName(preferred) || worldspaceEditorID,
                 gutters: finalGutters,
+                previewTexturePath: preferred.previewTexturePath,
                 imageDimensions: preferred.imageDimensions,
                 probedDimensions: preferred.probedDimensions,
+                probedPreviewDimensions: preferred.probedPreviewDimensions,
                 imageGuttersPixels: preferred.imageGuttersPixels
             };
         } else {

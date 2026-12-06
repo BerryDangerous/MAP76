@@ -120,8 +120,10 @@ export const DEFAULT_MAP_GUTTERS = {
     bottom: 58 / 2048
 }
 
+export const MAP_CONFIG_VERSION = 2;
+
 export const DEFAULT_BLANK_CONFIG = {
-    version: 1,
+    version: MAP_CONFIG_VERSION,
     mapName: "Custom Worldspace",
     mapName_en: "Custom Worldspace",
     worldspaceID: 0,

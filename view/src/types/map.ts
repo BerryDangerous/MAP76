@@ -48,10 +48,14 @@ export interface MapConfig {
     [key: `mapName_${string}`]: string | undefined;
     worldspaceID: number;
     texturePath: string;
+    /** Optional low-res (typically 1K) raster preview shown while full-res decodes. */
+    previewTexturePath?: string;
     gutters?: MapGutters;
     cellBounds?: CellBoundsOverride;
+    /** Optional in v2; plugin-probed dimensions (`probedDimensions`) are used as fallback. */
     imageDimensions?: ImageDimensions;
     probedDimensions?: ImageDimensions;
+    probedPreviewDimensions?: ImageDimensions;
     imageGuttersPixels?: MapGutters;
 }
 
